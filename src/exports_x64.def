@@ -6,4 +6,5 @@ EXPORTS
     GCaseDeclineFullNameW
     GCaseGetFullNamePartW
     GCaseInferPatronymicSexW
+    GCaseDeclineOrganizationW
     GCaseReloadExceptionsW

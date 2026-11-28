@@ -5,6 +5,7 @@
 і [прототип DLL для Windows](docs/windows-probe.md).
 Початкова бібліотека `g_case.dll` містить першу групу правил для імен
 із твердою основою. [Приклад виклику з Delphi](docs/windows-probe.md#відмінювання-імен).
+[Посади, підрозділи й ANSI-сумісність](docs/organization-and-ansi.md).
 
 ## Структура проєкту
 

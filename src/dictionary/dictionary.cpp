@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <map>
 #include <mutex>
+#include <set>
 #include <stdexcept>
 #include <string_view>
 #include <utility>
@@ -33,11 +34,23 @@ struct KeyLess {
 
 using Dictionary = std::map<Key, Paradigm, KeyLess>;
 
+struct WordLess {
+    bool operator()(const std::wstring &left, const std::wstring &right) const {
+        return CompareStringOrdinal(left.c_str(), -1, right.c_str(), -1, TRUE) == CSTR_LESS_THAN;
+    }
+};
+
+struct ExternalDictionary {
+    Dictionary names;
+    std::set<std::wstring, WordLess> indeclinable;
+};
+
 struct DictionaryState {
     std::mutex mutex;
     bool initialized = false;
     bool externalLoaded = false;
-    Dictionary external;
+    ExternalDictionary external;
+    std::wstring path;
 };
 
 DictionaryState &state() {
@@ -132,7 +145,46 @@ const Dictionary &builtinDictionary() {
     return value;
 }
 
-GCaseStatus loadFile(const std::wstring &path, Dictionary &result) {
+// The Delphi file contains rule flags rather than full paradigms. Import the
+// indeclinable section and leave other sections to their future rule ports.
+// Файл Delphi містить ознаки правил. Імпортуємо секцію невідмінюваних слів.
+// Інші секції потребують перенесення відповідних правил.
+bool parseLegacyDictionary(std::string_view bytes, ExternalDictionary &result) {
+    if (bytes.empty()) return true;
+    const bool utf8 = bytes.substr(0, 3) == "\xEF\xBB\xBF";
+    if (utf8) bytes.remove_prefix(3);
+    if (bytes.empty()) return true;
+    const UINT codePage = utf8 ? CP_UTF8 : 1251;
+    const DWORD flags = utf8 ? MB_ERR_INVALID_CHARS : 0;
+    const int byteCount = static_cast<int>(bytes.size());
+    const int length = MultiByteToWideChar(codePage, flags, bytes.data(), byteCount, nullptr, 0);
+    if (!length) return false;
+    std::wstring text(length, L'\0');
+    if (!MultiByteToWideChar(codePage, flags, bytes.data(), byteCount, text.data(), length) ||
+        text.find(L'\0') != text.npos) return false;
+    std::wstring_view remaining(text);
+    bool inSection = false;
+    bool sawSection = false;
+    while (!remaining.empty()) {
+        const auto newline = remaining.find(L'\n');
+        auto line = remaining.substr(0, newline);
+        remaining.remove_prefix(newline == remaining.npos ? remaining.size() : newline + 1);
+        line = line.substr(0, line.find(L';'));
+        const auto first = line.find_first_not_of(L" \t\r");
+        if (first == line.npos) continue;
+        line = line.substr(first, line.find_last_not_of(L" \t\r") - first + 1);
+        if (line.front() == L'[') {
+            if (line.size() < 3 || line.back() != L']') return false;
+            sawSection = true;
+            inSection = line == L"[НеСклоняется]";
+        } else if (inSection) {
+            result.indeclinable.emplace(line);
+        }
+    }
+    return sawSection;
+}
+
+GCaseStatus loadFile(const std::wstring &path, ExternalDictionary &result) {
     const HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
         OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE) {
@@ -158,7 +210,23 @@ GCaseStatus loadFile(const std::wstring &path, Dictionary &result) {
     if (byteCount && (!ReadFile(file, bytes.data(), byteCount, &read, nullptr) || read != byteCount)) {
         return G_CASE_DICTIONARY_IO_ERROR;
     }
-    return parseDictionary(bytes, result) ? G_CASE_OK : G_CASE_DICTIONARY_INVALID;
+    const auto extension = std::filesystem::path(path).extension().native();
+    const bool legacy = CompareStringOrdinal(extension.c_str(), -1, L".dic", -1, TRUE) == CSTR_EQUAL;
+    const bool parsed = legacy ? parseLegacyDictionary(bytes, result)
+                               : parseDictionary(bytes, result.names);
+    return parsed ? G_CASE_OK : G_CASE_DICTIONARY_INVALID;
+}
+
+std::wstring defaultPath() {
+    wchar_t modulePath[32768];
+    const HMODULE module = currentModule();
+    constexpr DWORD capacity = sizeof(modulePath) / sizeof(*modulePath);
+    const DWORD length = module ? GetModuleFileNameW(module, modulePath, capacity) : 0;
+    if (length == 0 || length >= capacity) {
+        return {};
+    }
+    return (std::filesystem::path(modulePath).parent_path() / L"data" /
+        L"exceptions.txt").native();
 }
 
 // Serialize first-use loading and reloads, then publish only a validated table.
@@ -171,21 +239,17 @@ GCaseStatus reloadLocked(DictionaryState &current, const std::wstring *explicitP
         }
         path = *explicitPath;
     } else {
-        wchar_t modulePath[32768];
-        const HMODULE module = currentModule();
-        constexpr DWORD capacity = sizeof(modulePath) / sizeof(*modulePath);
-        const DWORD length = module ? GetModuleFileNameW(module, modulePath, capacity) : 0;
-        if (length == 0 || length >= capacity) {
+        path = defaultPath();
+        if (path.empty()) {
             return G_CASE_DICTIONARY_IO_ERROR;
         }
-        path = (std::filesystem::path(modulePath).parent_path() / L"data" /
-            L"exceptions.txt").native();
     }
 
-    Dictionary candidate;
+    ExternalDictionary candidate;
     const auto status = loadFile(path, candidate);
     if (status == G_CASE_OK) {
-        current.external.swap(candidate);
+        current.external = std::move(candidate);
+        current.path.swap(path);
         current.externalLoaded = true;
     } else if (!explicitPath && status == G_CASE_DICTIONARY_NOT_FOUND && !current.externalLoaded) {
         return G_CASE_OK;
@@ -193,6 +257,28 @@ GCaseStatus reloadLocked(DictionaryState &current, const std::wstring *explicitP
     return status;
 }
 
+void ensureLoaded(DictionaryState &current) {
+    if (!current.initialized) {
+        // Explicit reload reports errors. Declension can still use the built-in data.
+        // Явне перезавантаження повідомляє про помилки. Відмінювання має вбудовані дані.
+        reloadLocked(current, nullptr);
+        current.initialized = true;
+    }
+}
+
+}
+
+std::wstring dictionaryPath() {
+    auto &current = state();
+    const std::lock_guard<std::mutex> lock(current.mutex);
+    return current.path.empty() ? defaultPath() : current.path;
+}
+
+bool isLegacyIndeclinable(const std::wstring &name) {
+    auto &current = state();
+    const std::lock_guard<std::mutex> lock(current.mutex);
+    ensureLoaded(current);
+    return current.external.indeclinable.find(name) != current.external.indeclinable.end();
 }
 
 GCaseStatus reloadDictionary(const std::wstring *absolutePath) {
@@ -209,17 +295,16 @@ bool findDictionaryForm(const std::wstring &name, int32_t sex, int32_t grammatic
     std::wstring &result) {
     auto &current = state();
     const std::lock_guard<std::mutex> lock(current.mutex);
-    if (!current.initialized) {
-        // Declension falls back to built-in data. An explicit reload reports file errors.
-        // Відмінювання використовує вбудовані дані. Явне перезавантаження повідомляє про помилки файла.
-        reloadLocked(current, nullptr);
-        current.initialized = true;
-    }
+    ensureLoaded(current);
     const Key key{sex, name};
     const auto index = static_cast<size_t>(grammaticalCase - 1);
-    const auto external = current.external.find(key);
-    if (external != current.external.end()) {
+    const auto external = current.external.names.find(key);
+    if (external != current.external.names.end()) {
         result = external->second[index];
+        return true;
+    }
+    if (current.external.indeclinable.find(name) != current.external.indeclinable.end()) {
+        result = name;
         return true;
     }
     const auto &builtin = builtinDictionary();

@@ -161,6 +161,24 @@ GCaseStatus G_CASE_CALL GCaseGetFullNamePartW(
  */
 GCaseStatus G_CASE_CALL GCaseInferPatronymicSexW(const GCaseCodeUnit *name, int32_t *sex);
 
+enum {
+    G_CASE_ORGANIZATION_POSITION = 1,
+    G_CASE_ORGANIZATION_UNIT = 2
+};
+
+/*
+ * Decline a position or organizational unit. Supported governing nouns
+ * and preceding modifiers inflect together. Dependent text stays intact.
+ * Uses the given-name UTF-16 and buffer conventions.
+ *
+ * Відмінює назву посади або підрозділу. Підтримувані головні слова та
+ * попередні означення відмінюються разом. Залежний текст зберігається.
+ * Використовує контракт UTF-16 і буфера для імені.
+ */
+GCaseStatus G_CASE_CALL GCaseDeclineOrganizationW(
+    const GCaseCodeUnit *text, int32_t kind, int32_t grammatical_case,
+    GCaseCodeUnit *output, uint32_t capacity_units, uint32_t *required_units);
+
 /*
  * Reload exceptions from an absolute UTF-16 filename. NULL selects
  * data\exceptions.txt relative to the main DLL. Missing default data is

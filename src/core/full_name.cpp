@@ -1,5 +1,6 @@
 #include "full_name.h"
 #include "given_name.h"
+#include "../dictionary/dictionary.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -75,7 +76,7 @@ GCaseStatus declineSurname(const std::wstring &name, int32_t sex, int32_t gramma
     if (name.empty()) {
         return G_CASE_UNSUPPORTED_NAME;
     }
-    if (grammaticalCase == G_CASE_NOMINATIVE) {
+    if (grammaticalCase == G_CASE_NOMINATIVE || isLegacyIndeclinable(name)) {
         result = name;
         return G_CASE_OK;
     }

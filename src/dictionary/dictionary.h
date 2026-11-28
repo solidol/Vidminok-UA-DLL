@@ -9,6 +9,8 @@ namespace g_case {
 // Шукає повну парадигму перед застосуванням алгоритмічних правил.
 bool findDictionaryForm(const std::wstring &name, int32_t sex, int32_t grammaticalCase,
     std::wstring &result);
+bool isLegacyIndeclinable(const std::wstring &name);
+std::wstring dictionaryPath();
 
 // A null path selects the default file beside the main DLL.
 // Нульовий вказівник вибирає типовий файл поруч з основною DLL.

@@ -1,6 +1,7 @@
 #include <g_case/api.h>
 #include "core/full_name.h"
 #include "core/given_name.h"
+#include "core/organization.h"
 #include "dictionary/dictionary.h"
 
 #include <limits>
@@ -164,4 +165,11 @@ GCaseStatus G_CASE_CALL GCaseReloadExceptionsW(const GCaseCodeUnit *absolutePath
     } catch (...) {
         return G_CASE_INTERNAL_ERROR;
     }
+}
+
+GCaseStatus G_CASE_CALL GCaseDeclineOrganizationW(
+    const GCaseCodeUnit *text, int32_t kind, int32_t grammaticalCase,
+    GCaseCodeUnit *output, uint32_t capacityUnits, uint32_t *requiredUnits) {
+    return declineText(text, kind, grammaticalCase, output, capacityUnits, requiredUnits,
+        g_case::declineOrganization, false);
 }
