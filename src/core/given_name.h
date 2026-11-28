@@ -9,5 +9,7 @@ namespace g_case {
 // Вхідні дані вже перевірені шаром ABI. Результат записується лише в разі успіху.
 GCaseStatus declineGivenName(
     const std::wstring &name, int32_t sex, int32_t grammaticalCase, std::wstring &result);
+GCaseStatus declinePatronymic(
+    const std::wstring &name, int32_t sex, int32_t grammaticalCase, std::wstring &result);
 
 }

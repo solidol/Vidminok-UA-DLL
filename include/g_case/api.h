@@ -99,6 +99,23 @@ GCaseStatus G_CASE_CALL GCaseDeclineGivenNameW(
     GCaseCodeUnit *output, uint32_t capacity_units, uint32_t *required_units);
 
 /*
+ * Decline one Ukrainian patronymic in the nominative input form.
+ * The UTF-16 and buffer conventions are the same as for given names.
+ * AUTO detects the paradigm from the ending. An unknown ending returns
+ * G_CASE_SEX_UNDETERMINED in AUTO mode. An unsupported or conflicting
+ * ending with explicit sex returns G_CASE_UNSUPPORTED_NAME.
+ *
+ * Відмінює одне українське ім’я по батькові, подане в називному.
+ * Контракти UTF-16 і буфера такі самі, як для імені. AUTO визначає
+ * парадигму за закінченням. Невідоме закінчення в режимі AUTO повертає
+ * G_CASE_SEX_UNDETERMINED. За явно заданої статі непідтримуване
+ * або невідповідне закінчення повертає G_CASE_UNSUPPORTED_NAME.
+ */
+GCaseStatus G_CASE_CALL GCaseDeclinePatronymicW(
+    const GCaseCodeUnit *name, int32_t sex, int32_t grammatical_case,
+    GCaseCodeUnit *output, uint32_t capacity_units, uint32_t *required_units);
+
+/*
  * Reload exceptions from an absolute UTF-16 filename. NULL selects
  * data\exceptions.txt relative to the main DLL. Missing default data is
  * acceptable when no external exceptions are active. A failed load leaves

@@ -32,20 +32,16 @@ bool readUtf16(const GCaseCodeUnit *input, std::wstring &text) {
     return true;
 }
 
-}
-
-uint32_t G_CASE_CALL GCaseGetAbiVersion(void) {
-    return G_CASE_ABI_VERSION;
-}
-
-GCaseStatus G_CASE_CALL GCaseDeclineGivenNameW(
+GCaseStatus declineText(
     const GCaseCodeUnit *name, int32_t sex, int32_t grammaticalCase,
-    GCaseCodeUnit *output, uint32_t capacityUnits, uint32_t *requiredUnits) {
+    GCaseCodeUnit *output, uint32_t capacityUnits, uint32_t *requiredUnits,
+    decltype(g_case::declineGivenName) *decline, bool allowAuto) {
     if (!requiredUnits) {
         return G_CASE_INVALID_ARGUMENT;
     }
     *requiredUnits = 0;
-    if (!name || !*name || (sex != G_CASE_SEX_MALE && sex != G_CASE_SEX_FEMALE) ||
+    if (!name || !*name ||
+        (sex != G_CASE_SEX_MALE && sex != G_CASE_SEX_FEMALE && !(allowAuto && sex == G_CASE_SEX_AUTO)) ||
         grammaticalCase < G_CASE_NOMINATIVE || grammaticalCase > G_CASE_VOCATIVE ||
         (!output && capacityUnits != 0)) {
         return G_CASE_INVALID_ARGUMENT;
@@ -61,7 +57,7 @@ GCaseStatus G_CASE_CALL GCaseDeclineGivenNameW(
             return G_CASE_INVALID_UTF16;
         }
         std::wstring result;
-        const auto status = g_case::declineGivenName(input, sex, grammaticalCase, result);
+        const auto status = decline(input, sex, grammaticalCase, result);
         if (status != G_CASE_OK) {
             return status;
         }
@@ -83,6 +79,26 @@ GCaseStatus G_CASE_CALL GCaseDeclineGivenNameW(
     } catch (...) {
         return G_CASE_INTERNAL_ERROR;
     }
+}
+
+}
+
+uint32_t G_CASE_CALL GCaseGetAbiVersion(void) {
+    return G_CASE_ABI_VERSION;
+}
+
+GCaseStatus G_CASE_CALL GCaseDeclineGivenNameW(
+    const GCaseCodeUnit *name, int32_t sex, int32_t grammaticalCase,
+    GCaseCodeUnit *output, uint32_t capacityUnits, uint32_t *requiredUnits) {
+    return declineText(name, sex, grammaticalCase, output, capacityUnits, requiredUnits,
+        g_case::declineGivenName, false);
+}
+
+GCaseStatus G_CASE_CALL GCaseDeclinePatronymicW(
+    const GCaseCodeUnit *name, int32_t sex, int32_t grammaticalCase,
+    GCaseCodeUnit *output, uint32_t capacityUnits, uint32_t *requiredUnits) {
+    return declineText(name, sex, grammaticalCase, output, capacityUnits, requiredUnits,
+        g_case::declinePatronymic, true);
 }
 
 GCaseStatus G_CASE_CALL GCaseReloadExceptionsW(const GCaseCodeUnit *absolutePath) {

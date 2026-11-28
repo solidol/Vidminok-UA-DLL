@@ -62,6 +62,15 @@ constexpr Ending dmytroEndings[] = {
     {L"а", L"А"}, {L"ом", L"ОМ"}, {L"ові", L"ОВІ"}, {L"е", L"Е"},
 };
 
+// Ukrainian Orthography (2026), section 143(5) and (6).
+// Male forms add endings after -ич, female forms replace final -а.
+// Український правопис (2026), § 143, ч. 5 і 6.
+// Чоловічі форми отримують закінчення після -ич, жіночі замінюють кінцеве -а.
+constexpr Ending malePatronymicEndings[] = {
+    {L"", L""}, {L"", L""}, {L"а", L"А"}, {L"у", L"У"},
+    {L"а", L"А"}, {L"ем", L"ЕМ"}, {L"у", L"У"}, {L"у", L"У"},
+};
+
 struct NameEntry {
     const wchar_t *name;
     int32_t sex;
@@ -88,6 +97,12 @@ constexpr NameEntry names[] = {
     {L"Дмитро", G_CASE_SEX_MALE, dmytroEndings, L'О'},
     {L"Петро", G_CASE_SEX_MALE, dmytroEndings, L'О'},
 };
+
+bool hasSuffix(const std::wstring &name, const wchar_t *suffix, size_t length) {
+    return name.size() > length &&
+        CompareStringOrdinal(name.c_str() + name.size() - length, -1, suffix, -1, TRUE)
+            == CSTR_EQUAL;
+}
 
 }
 
@@ -116,6 +131,29 @@ GCaseStatus declineGivenName(
         }
     }
     return G_CASE_UNSUPPORTED_NAME;
+}
+
+GCaseStatus declinePatronymic(
+    const std::wstring &name, int32_t sex, int32_t grammaticalCase, std::wstring &result) {
+    // Match only established suffixes. AUTO identifies the paradigm from the input.
+    // Розпізнаємо лише встановлені суфікси. AUTO визначає парадигму за входом.
+    const bool male = hasSuffix(name, L"ич", 2);
+    const bool female = hasSuffix(name, L"івна", 4) || hasSuffix(name, L"ївна", 4);
+    if (!male && !female) {
+        return sex == G_CASE_SEX_AUTO ? G_CASE_SEX_UNDETERMINED : G_CASE_UNSUPPORTED_NAME;
+    }
+    if ((male && sex == G_CASE_SEX_FEMALE) || (female && sex == G_CASE_SEX_MALE)) {
+        return G_CASE_UNSUPPORTED_NAME;
+    }
+    if (grammaticalCase == G_CASE_NOMINATIVE) {
+        result = name;
+        return G_CASE_OK;
+    }
+    const auto &ending = male ? malePatronymicEndings[grammaticalCase]
+                              : hardStemEndings[grammaticalCase];
+    result = name.substr(0, name.size() - (female ? 1 : 0));
+    result += name.back() == (male ? L'Ч' : L'А') ? ending.upper : ending.lower;
+    return G_CASE_OK;
 }
 
 }
