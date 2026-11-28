@@ -1,7 +1,7 @@
 # Delphi compatibility baseline
 
-The historical implementation is in `Src_old/`. The reference binary is the
-root `padeg_ua.dll`, an x86 PE (machine 0x014C) with SHA-256
+The historical implementation is in `legacy/delphi/`. The reference binary
+is `legacy/padeg_ua.dll`, an x86 PE (machine 0x014C) with SHA-256
 `DB426C140B4E7EBD3CEE7357FED840E16EAE21BA829260E9C75C2126AA5413D5`.
 The table below was read directly from its PE export directory.
 
@@ -51,7 +51,7 @@ below must be compared with the embedded type library before reuse.
 | IID | A8E51E43-937F-414B-85DB-FC1BB7A38734 |
 | CLSID | B21B2752-8C41-41D8-A0DC-98A368D8296E |
 
-Keep method order and DISPIDs from `Src_old/padeg_ua.idl` when implementing
-the adapter. The README identifies the original author and distribution
+Keep method order and DISPIDs from `legacy/delphi/padeg_ua.idl` when implementing
+the adapter. The historical `legacy/Readme.txt` identifies the original author and distribution
 terms. The present baseline covers static inspection only. Runtime reference
 outputs and COM activation remain pending.
