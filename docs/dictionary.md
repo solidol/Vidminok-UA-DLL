@@ -30,6 +30,10 @@
   § 67, ч. 2, п. 1, пп. «а» і § 68, ч. 1, п. 2. Бібліотека застосовує парадигму
   твердої групи до перелічених у коді імен, включно з Миколою.
   [Український правопис 2026, с. 86–89](https://mon.gov.ua/static-objects/mon/sites/1/zagalna%20serednya/Pravopys.2019/ukrayinskii-pravopis-oficiine-vidannia-2026.pdf#page=86)
+- Для імен Оксана, Марія та Леся використано три зразки однини з
+  § 68, ч. 1, п. 2. Для Марії та Лесі збережено окремі парадигми,
+  зокрема кличні форми **Маріє** та **Лесю**.
+  [Український правопис 2026, с. 89](https://mon.gov.ua/static-objects/mon/sites/1/zagalna%20serednya/Pravopys.2019/ukrayinskii-pravopis-oficiine-vidannia-2026.pdf#page=89)
 - Словникову парадигму імені Ігор внесено за § 68, ч. 2, п. 3.
   Для давального й місцевого вибрано нормативну форму **Ігореві**.
   [Український правопис 2026, с. 91](https://mon.gov.ua/static-objects/mon/sites/1/zagalna%20serednya/Pravopys.2019/ukrayinskii-pravopis-oficiine-vidannia-2026.pdf#page=91)

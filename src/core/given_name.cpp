@@ -7,23 +7,6 @@
 namespace g_case {
 namespace {
 
-struct NameEntry {
-    const wchar_t *name;
-    int32_t sex;
-};
-
-// Admit only names covered by the first hard-stem group. Other -а names
-// may need consonant alternation or a different paradigm.
-// Перша група охоплює лише перелічені імена з твердою основою. Інші імена
-// на -а можуть потребувати чергування приголосних або іншої парадигми.
-constexpr NameEntry hardStemNames[] = {
-    {L"Олена", G_CASE_SEX_FEMALE},
-    {L"Анна", G_CASE_SEX_FEMALE},
-    {L"Інна", G_CASE_SEX_FEMALE},
-    {L"Тетяна", G_CASE_SEX_FEMALE},
-    {L"Микола", G_CASE_SEX_MALE},
-};
-
 struct Ending {
     const wchar_t *lower;
     const wchar_t *upper;
@@ -36,6 +19,43 @@ struct Ending {
 constexpr Ending hardStemEndings[] = {
     {L"", L""}, {L"а", L"А"}, {L"и", L"И"}, {L"і", L"І"},
     {L"у", L"У"}, {L"ою", L"ОЮ"}, {L"і", L"І"}, {L"о", L"О"},
+};
+
+// The standard gives separate soft-stem patterns for Mariia and Lesia.
+// Their nominatives end in the same letter, but their oblique endings differ.
+// Правопис подає окремі зразки м’якої групи для Марії та Лесі.
+// Однакове закінчення називного не визначає закінчень непрямих відмінків.
+// Ukrainian Orthography (2026), section 68(1)(2).
+// Український правопис (2026), § 68, ч. 1, п. 2.
+constexpr Ending mariiaEndings[] = {
+    {L"", L""}, {L"я", L"Я"}, {L"ї", L"Ї"}, {L"ї", L"Ї"},
+    {L"ю", L"Ю"}, {L"єю", L"ЄЮ"}, {L"ї", L"Ї"}, {L"є", L"Є"},
+};
+constexpr Ending lesiaEndings[] = {
+    {L"", L""}, {L"я", L"Я"}, {L"і", L"І"}, {L"і", L"І"},
+    {L"ю", L"Ю"}, {L"ею", L"ЕЮ"}, {L"і", L"І"}, {L"ю", L"Ю"},
+};
+
+struct NameEntry {
+    const wchar_t *name;
+    int32_t sex;
+    const Ending (&endings)[G_CASE_VOCATIVE + 1];
+    wchar_t uppercaseNominativeEnding;
+};
+
+// Assign known names to verified paradigms. The last letter alone is
+// insufficient because stem alternation and lexical exceptions can apply.
+// Призначаємо відомим іменам звірені парадигми. Самої кінцевої літери
+// замало, бо можливі чергування в основі й словникові винятки.
+constexpr NameEntry names[] = {
+    {L"Олена", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
+    {L"Анна", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
+    {L"Інна", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
+    {L"Тетяна", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
+    {L"Оксана", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
+    {L"Микола", G_CASE_SEX_MALE, hardStemEndings, L'А'},
+    {L"Марія", G_CASE_SEX_FEMALE, mariiaEndings, L'Я'},
+    {L"Леся", G_CASE_SEX_FEMALE, lesiaEndings, L'Я'},
 };
 
 }
@@ -51,14 +71,14 @@ GCaseStatus declineGivenName(
         return G_CASE_OK;
     }
 
-    for (const auto &entry : hardStemNames) {
+    for (const auto &entry : names) {
         if (entry.sex == sex &&
             CompareStringOrdinal(name.c_str(), -1, entry.name, -1, TRUE) == CSTR_EQUAL) {
             // Keep the spelling of the stem and match the case of the replaced ending.
             // Зберігаємо написання основи й узгоджуємо регістр із заміненим закінченням.
-            const auto &ending = hardStemEndings[grammaticalCase];
+            const auto &ending = entry.endings[grammaticalCase];
             result = name.substr(0, name.size() - 1);
-            result += name.back() == L'А' ? ending.upper : ending.lower;
+            result += name.back() == entry.uppercaseNominativeEnding ? ending.upper : ending.lower;
             return G_CASE_OK;
         }
     }
