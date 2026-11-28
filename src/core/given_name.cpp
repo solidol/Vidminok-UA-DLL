@@ -36,11 +36,28 @@ constexpr Ending lesiaEndings[] = {
     {L"ю", L"Ю"}, {L"ею", L"ЕЮ"}, {L"і", L"І"}, {L"ю", L"Ю"},
 };
 
+// Ukrainian Orthography (2026), section 68(2)(3). For dative and locative,
+// use the first listed normative ending so the API returns one stable form.
+// Український правопис (2026), § 68, ч. 2, п. 3. Для давального й місцевого
+// вибираємо перше наведене нормативне закінчення, щоб API повертав одну форму.
+constexpr Ending yevhenEndings[] = {
+    {L"", L""}, {L"", L""}, {L"а", L"А"}, {L"ові", L"ОВІ"},
+    {L"а", L"А"}, {L"ом", L"ОМ"}, {L"ові", L"ОВІ"}, {L"е", L"Е"},
+};
+constexpr Ending olesEndings[] = {
+    {L"", L""}, {L"ь", L"Ь"}, {L"я", L"Я"}, {L"еві", L"ЕВІ"},
+    {L"я", L"Я"}, {L"ем", L"ЕМ"}, {L"еві", L"ЕВІ"}, {L"ю", L"Ю"},
+};
+constexpr Ending lukashEndings[] = {
+    {L"", L""}, {L"", L""}, {L"а", L"А"}, {L"еві", L"ЕВІ"},
+    {L"а", L"А"}, {L"ем", L"ЕМ"}, {L"еві", L"ЕВІ"}, {L"е", L"Е"},
+};
+
 struct NameEntry {
     const wchar_t *name;
     int32_t sex;
     const Ending (&endings)[G_CASE_VOCATIVE + 1];
-    wchar_t uppercaseNominativeEnding;
+    wchar_t uppercaseFinalLetter;
 };
 
 // Assign known names to verified paradigms. The last letter alone is
@@ -56,6 +73,9 @@ constexpr NameEntry names[] = {
     {L"Микола", G_CASE_SEX_MALE, hardStemEndings, L'А'},
     {L"Марія", G_CASE_SEX_FEMALE, mariiaEndings, L'Я'},
     {L"Леся", G_CASE_SEX_FEMALE, lesiaEndings, L'Я'},
+    {L"Євген", G_CASE_SEX_MALE, yevhenEndings, L'Н'},
+    {L"Олесь", G_CASE_SEX_MALE, olesEndings, L'Ь'},
+    {L"Лукаш", G_CASE_SEX_MALE, lukashEndings, L'Ш'},
 };
 
 }
@@ -74,11 +94,13 @@ GCaseStatus declineGivenName(
     for (const auto &entry : names) {
         if (entry.sex == sex &&
             CompareStringOrdinal(name.c_str(), -1, entry.name, -1, TRUE) == CSTR_EQUAL) {
-            // Keep the spelling of the stem and match the case of the replaced ending.
-            // Зберігаємо написання основи й узгоджуємо регістр із заміненим закінченням.
+            // Remove only the nominative ending. A zero ending leaves the full stem intact.
+            // Відкидаємо лише закінчення називного. За нульового закінчення основа лишається цілою.
             const auto &ending = entry.endings[grammaticalCase];
-            result = name.substr(0, name.size() - 1);
-            result += name.back() == entry.uppercaseNominativeEnding ? ending.upper : ending.lower;
+            const auto nominative = entry.endings[G_CASE_NOMINATIVE].lower;
+            const auto stemSize = name.size() - std::char_traits<wchar_t>::length(nominative);
+            result = name.substr(0, stemSize);
+            result += name.back() == entry.uppercaseFinalLetter ? ending.upper : ending.lower;
             return G_CASE_OK;
         }
     }
