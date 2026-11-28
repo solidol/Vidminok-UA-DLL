@@ -7,6 +7,11 @@
  * The versioned Windows C ABI uses fixed-width integer types and buffers
  * owned by the caller. This lets native and FFI callers share one contract.
  * Named exports must use the spellings below on both architectures.
+ *
+ * Версійований C ABI для Windows використовує цілі типи фіксованої
+ * ширини та буфери, якими володіє клієнт. Це дає спільний контракт
+ * для нативних викликів і викликів через FFI. Імена експортів мають
+ * відповідати наведеним нижче на обох архітектурах.
  */
 #if defined(_WIN32) && !defined(_WIN64)
 #define PADEG_CALL __stdcall
@@ -66,6 +71,23 @@ uint32_t PADEG_CALL PadegGetAbiVersion(void);
  *
  * Each call uses one dictionary snapshot. If a reload changes the answer
  * between a size query and a write, retry with the newly reported size.
+ *
+ * Відмінює ім'я за явно вказаною статтю та відмінком із наведених
+ * вище констант. На вході потрібен непорожній UTF-16 рядок із кінцевим
+ * NUL та коректними сурогатними парами. AUTO потребує по батькові й
+ * для окремого імені є неприпустимим.
+ *
+ * Для запиту розміру передайте NULL і нульову місткість. У разі
+ * успіху або PADEG_BUFFER_TOO_SMALL параметр required_units отримує
+ * кількість кодових одиниць UTF-16 разом із кінцевим NUL. За інших
+ * помилок у нього записується нуль, якщо вказівник передано.
+ * Параметр required_units обов'язковий. Замалий буфер лишається
+ * незмінним. Вхідний і вихідний буфери та required_units не мають
+ * перекриватися в пам'яті.
+ *
+ * Кожен виклик використовує один знімок словника. Якщо перезавантаження
+ * змінило результат між запитом розміру й записом, повторіть виклик
+ * із новим повідомленим розміром.
  */
 PadegStatus PADEG_CALL PadegDeclineGivenNameW(
     const PadegCodeUnit *name, int32_t sex, int32_t grammatical_case,
@@ -77,6 +99,13 @@ PadegStatus PADEG_CALL PadegDeclineGivenNameW(
  * acceptable when no external exceptions are active. A failed load leaves
  * the previous snapshot active. A successful load publishes the validated
  * snapshot to subsequent calls. Dictionary errors use the statuses above.
+ *
+ * Перезавантажує винятки за абсолютним шляхом у UTF-16. NULL вибирає
+ * data\exceptions.txt відносно каталогу основної DLL. Відсутність
+ * типового файла припустима, коли зовнішні винятки не діють. Після
+ * невдалого завантаження залишається активним попередній знімок. Після
+ * успішного наступні виклики використовують перевірений знімок.
+ * Помилки словника повертаються наведеними вище статусами.
  */
 PadegStatus PADEG_CALL PadegReloadExceptionsW(const PadegCodeUnit *absolute_path);
 
