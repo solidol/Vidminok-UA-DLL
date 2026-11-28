@@ -1,5 +1,6 @@
 #include <g_case/api.h>
 #include "core/given_name.h"
+#include "dictionary/dictionary.h"
 
 #include <limits>
 #include <string>
@@ -79,6 +80,21 @@ GCaseStatus G_CASE_CALL GCaseDeclineGivenNameW(
         }
         output[result.size()] = 0;
         return G_CASE_OK;
+    } catch (...) {
+        return G_CASE_INTERNAL_ERROR;
+    }
+}
+
+GCaseStatus G_CASE_CALL GCaseReloadExceptionsW(const GCaseCodeUnit *absolutePath) {
+    try {
+        if (!absolutePath) {
+            return g_case::reloadDictionary(nullptr);
+        }
+        std::wstring path;
+        if (!readUtf16(absolutePath, path)) {
+            return G_CASE_INVALID_UTF16;
+        }
+        return g_case::reloadDictionary(&path);
     } catch (...) {
         return G_CASE_INTERNAL_ERROR;
     }

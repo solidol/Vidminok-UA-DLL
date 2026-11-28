@@ -1,3 +1,4 @@
 EXPORTS
     GCaseGetAbiVersion=_GCaseGetAbiVersion@0
     GCaseDeclineGivenNameW=_GCaseDeclineGivenNameW@24
+    GCaseReloadExceptionsW=_GCaseReloadExceptionsW@4

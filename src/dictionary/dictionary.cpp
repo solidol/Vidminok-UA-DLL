@@ -1,0 +1,234 @@
+#include "dictionary.h"
+
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+
+#include <array>
+#include <filesystem>
+#include <map>
+#include <mutex>
+#include <stdexcept>
+#include <string_view>
+#include <utility>
+
+namespace g_case {
+namespace {
+
+constexpr DWORD maxDictionaryBytes = 1024 * 1024;
+constexpr int resourceId = 101;
+int moduleAnchor;
+
+using Paradigm = std::array<std::wstring, 7>;
+using Key = std::pair<int32_t, std::wstring>;
+
+struct KeyLess {
+    bool operator()(const Key &left, const Key &right) const {
+        if (left.first != right.first) {
+            return left.first < right.first;
+        }
+        return CompareStringOrdinal(left.second.c_str(), -1, right.second.c_str(), -1,
+            TRUE) == CSTR_LESS_THAN;
+    }
+};
+
+using Dictionary = std::map<Key, Paradigm, KeyLess>;
+
+struct DictionaryState {
+    std::mutex mutex;
+    bool initialized = false;
+    bool externalLoaded = false;
+    Dictionary external;
+};
+
+DictionaryState &state() {
+    static DictionaryState value;
+    return value;
+}
+
+HMODULE currentModule() {
+    HMODULE module = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+        GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+        reinterpret_cast<LPCWSTR>(&moduleAnchor), &module);
+    return module;
+}
+
+// Parse into a fresh table. Duplicate keys, missing forms and invalid UTF-8
+// reject the entire file so a partial edit can never replace active data.
+// Розбираємо файл у нову таблицю. Дублікати ключів, пропущені форми й
+// некоректний UTF-8 відхиляють увесь файл, щоб часткова зміна не стала активною.
+bool parseDictionary(std::string_view bytes, Dictionary &result) {
+    if (bytes.substr(0, 3) == "\xEF\xBB\xBF") {
+        bytes.remove_prefix(3);
+    }
+    if (bytes.empty()) {
+        return true;
+    }
+    const int length = static_cast<int>(bytes.size());
+    const int units = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
+        bytes.data(), length, nullptr, 0);
+    if (!units) {
+        return false;
+    }
+    std::wstring text(units, L'\0');
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(), length,
+            text.data(), units) != units || text.find(L'\0') != text.npos) {
+        return false;
+    }
+
+    std::wstring_view remaining(text);
+    while (!remaining.empty()) {
+        const auto newline = remaining.find(L'\n');
+        auto line = remaining.substr(0, newline);
+        remaining.remove_prefix(newline == remaining.npos ? remaining.size() : newline + 1);
+        if (!line.empty() && line.back() == L'\r') {
+            line.remove_suffix(1);
+        }
+        if (line.empty() || line.front() == L'#') {
+            continue;
+        }
+        const auto firstTab = line.find(L'\t');
+        const auto sexField = line.substr(0, firstTab);
+        if (firstTab == line.npos || (sexField != L"male" && sexField != L"female")) {
+            return false;
+        }
+        const int32_t sex = sexField == L"male" ? G_CASE_SEX_MALE : G_CASE_SEX_FEMALE;
+        line.remove_prefix(firstTab + 1);
+
+        Paradigm forms;
+        for (size_t index = 0; index < forms.size(); ++index) {
+            const auto tab = line.find(L'\t');
+            const auto form = line.substr(0, tab);
+            const bool last = index + 1 == forms.size();
+            if (form.empty() || form.find(L'\r') != form.npos || last != (tab == line.npos)) {
+                return false;
+            }
+            forms[index] = form;
+            if (!last) {
+                line.remove_prefix(tab + 1);
+            }
+        }
+        Key key{sex, forms.front()};
+        if (!result.emplace(std::move(key), std::move(forms)).second) {
+            return false;
+        }
+    }
+    return true;
+}
+
+const Dictionary &builtinDictionary() {
+    static const Dictionary value = [] {
+        const HMODULE module = currentModule();
+        const HRSRC resource = module ? FindResourceW(module, MAKEINTRESOURCEW(resourceId),
+            MAKEINTRESOURCEW(10)) : nullptr;
+        const HGLOBAL loaded = resource ? LoadResource(module, resource) : nullptr;
+        const auto *bytes = loaded ? static_cast<const char *>(LockResource(loaded)) : nullptr;
+        Dictionary dictionary;
+        if (!bytes || !parseDictionary({bytes, SizeofResource(module, resource)}, dictionary)) {
+            throw std::runtime_error("Invalid GCase dictionary resource");
+        }
+        return dictionary;
+    }();
+    return value;
+}
+
+GCaseStatus loadFile(const std::wstring &path, Dictionary &result) {
+    const HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
+        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) {
+        const DWORD error = GetLastError();
+        return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND
+            ? G_CASE_DICTIONARY_NOT_FOUND : G_CASE_DICTIONARY_IO_ERROR;
+    }
+    struct FileGuard {
+        HANDLE handle;
+        ~FileGuard() { CloseHandle(handle); }
+    } guard{file};
+
+    LARGE_INTEGER size{};
+    if (!GetFileSizeEx(file, &size)) {
+        return G_CASE_DICTIONARY_IO_ERROR;
+    }
+    if (size.QuadPart > maxDictionaryBytes || size.QuadPart < 0) {
+        return G_CASE_DICTIONARY_INVALID;
+    }
+    const auto byteCount = static_cast<DWORD>(size.QuadPart);
+    std::string bytes(byteCount, '\0');
+    DWORD read = 0;
+    if (byteCount && (!ReadFile(file, bytes.data(), byteCount, &read, nullptr) || read != byteCount)) {
+        return G_CASE_DICTIONARY_IO_ERROR;
+    }
+    return parseDictionary(bytes, result) ? G_CASE_OK : G_CASE_DICTIONARY_INVALID;
+}
+
+// Serialize first-use loading and reloads, then publish only a validated table.
+// Серіалізуємо початкове читання й перезавантаження та публікуємо лише перевірену таблицю.
+GCaseStatus reloadLocked(DictionaryState &current, const std::wstring *explicitPath) {
+    std::wstring path;
+    if (explicitPath) {
+        if (!std::filesystem::path(*explicitPath).is_absolute()) {
+            return G_CASE_INVALID_ARGUMENT;
+        }
+        path = *explicitPath;
+    } else {
+        wchar_t modulePath[32768];
+        const HMODULE module = currentModule();
+        constexpr DWORD capacity = sizeof(modulePath) / sizeof(*modulePath);
+        const DWORD length = module ? GetModuleFileNameW(module, modulePath, capacity) : 0;
+        if (length == 0 || length >= capacity) {
+            return G_CASE_DICTIONARY_IO_ERROR;
+        }
+        path = (std::filesystem::path(modulePath).parent_path() / L"data" /
+            L"exceptions.txt").native();
+    }
+
+    Dictionary candidate;
+    const auto status = loadFile(path, candidate);
+    if (status == G_CASE_OK) {
+        current.external.swap(candidate);
+        current.externalLoaded = true;
+    } else if (!explicitPath && status == G_CASE_DICTIONARY_NOT_FOUND && !current.externalLoaded) {
+        return G_CASE_OK;
+    }
+    return status;
+}
+
+}
+
+GCaseStatus reloadDictionary(const std::wstring *absolutePath) {
+    auto &current = state();
+    const std::lock_guard<std::mutex> lock(current.mutex);
+    const auto status = reloadLocked(current, absolutePath);
+    if (status == G_CASE_OK) {
+        current.initialized = true;
+    }
+    return status;
+}
+
+bool findDictionaryForm(const std::wstring &name, int32_t sex, int32_t grammaticalCase,
+    std::wstring &result) {
+    auto &current = state();
+    const std::lock_guard<std::mutex> lock(current.mutex);
+    if (!current.initialized) {
+        // Declension falls back to built-in data. An explicit reload reports file errors.
+        // Відмінювання використовує вбудовані дані. Явне перезавантаження повідомляє про помилки файла.
+        reloadLocked(current, nullptr);
+        current.initialized = true;
+    }
+    const Key key{sex, name};
+    const auto index = static_cast<size_t>(grammaticalCase - 1);
+    const auto external = current.external.find(key);
+    if (external != current.external.end()) {
+        result = external->second[index];
+        return true;
+    }
+    const auto &builtin = builtinDictionary();
+    const auto entry = builtin.find(key);
+    if (entry == builtin.end()) {
+        return false;
+    }
+    result = entry->second[index];
+    return true;
+}
+
+}

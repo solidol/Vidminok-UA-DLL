@@ -1,4 +1,5 @@
 #include "given_name.h"
+#include "../dictionary/dictionary.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -30,6 +31,8 @@ struct Ending {
 
 // Indexed by the public case number. The nominative preserves the input.
 // Індекси відповідають номерам відмінків у C API. Називний зберігає вхід.
+// Ukrainian Orthography (2026), section 67(2)(1)(a) and section 68(1)(2).
+// Український правопис (2026), § 67, ч. 2, п. 1, пп. «а» та § 68, ч. 1, п. 2.
 constexpr Ending hardStemEndings[] = {
     {L"", L""}, {L"а", L"А"}, {L"и", L"И"}, {L"і", L"І"},
     {L"у", L"У"}, {L"ою", L"ОЮ"}, {L"і", L"І"}, {L"о", L"О"},
@@ -39,8 +42,12 @@ constexpr Ending hardStemEndings[] = {
 
 GCaseStatus declineGivenName(
     const std::wstring &name, int32_t sex, int32_t grammaticalCase, std::wstring &result) {
+    const bool found = findDictionaryForm(name, sex, grammaticalCase, result);
     if (grammaticalCase == G_CASE_NOMINATIVE) {
         result = name;
+        return G_CASE_OK;
+    }
+    if (found) {
         return G_CASE_OK;
     }
 

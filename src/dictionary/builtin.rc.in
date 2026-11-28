@@ -1,0 +1,4 @@
+// The resource is parsed as raw UTF-8 bytes at runtime.
+// Ресурс читається під час роботи як послідовність байтів UTF-8.
+// SHA-256: @G_CASE_BUILTIN_DICTIONARY_HASH@
+101 RCDATA "@G_CASE_BUILTIN_DICTIONARY@"

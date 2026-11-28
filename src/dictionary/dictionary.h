@@ -1,0 +1,17 @@
+#pragma once
+
+#include <g_case/api.h>
+#include <string>
+
+namespace g_case {
+
+// Look up an entire paradigm before applying algorithmic rules.
+// Шукає повну парадигму перед застосуванням алгоритмічних правил.
+bool findDictionaryForm(const std::wstring &name, int32_t sex, int32_t grammaticalCase,
+    std::wstring &result);
+
+// A null path selects the default file beside the main DLL.
+// Нульовий вказівник вибирає типовий файл поруч з основною DLL.
+GCaseStatus reloadDictionary(const std::wstring *absolutePath);
+
+}
