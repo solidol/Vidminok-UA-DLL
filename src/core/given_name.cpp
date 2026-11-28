@@ -53,6 +53,15 @@ constexpr Ending lukashEndings[] = {
     {L"а", L"А"}, {L"ем", L"ЕМ"}, {L"еві", L"ЕВІ"}, {L"е", L"Е"},
 };
 
+// The Dmytro pattern replaces nominative -o and keeps the rest of the stem.
+// Зразок Дмитра замінює кінцеве -о називного та зберігає решту основи.
+// Ukrainian Orthography (2026), section 143(3); for Petro, sections 83(1)(1) and 87(1)(1).
+// Український правопис (2026), § 143, ч. 3; для Петра також § 83, ч. 1, п. 1 та § 87, ч. 1, п. 1.
+constexpr Ending dmytroEndings[] = {
+    {L"", L""}, {L"о", L"О"}, {L"а", L"А"}, {L"ові", L"ОВІ"},
+    {L"а", L"А"}, {L"ом", L"ОМ"}, {L"ові", L"ОВІ"}, {L"е", L"Е"},
+};
+
 struct NameEntry {
     const wchar_t *name;
     int32_t sex;
@@ -76,6 +85,8 @@ constexpr NameEntry names[] = {
     {L"Євген", G_CASE_SEX_MALE, yevhenEndings, L'Н'},
     {L"Олесь", G_CASE_SEX_MALE, olesEndings, L'Ь'},
     {L"Лукаш", G_CASE_SEX_MALE, lukashEndings, L'Ш'},
+    {L"Дмитро", G_CASE_SEX_MALE, dmytroEndings, L'О'},
+    {L"Петро", G_CASE_SEX_MALE, dmytroEndings, L'О'},
 };
 
 }
