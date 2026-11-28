@@ -1,0 +1,4 @@
+EXPORTS
+    GCaseGetAbiVersion=_GCaseGetAbiVersion@0
+    DllGetClassObject=_DllGetClassObject@12 PRIVATE
+    DllCanUnloadNow=_DllCanUnloadNow@0 PRIVATE
