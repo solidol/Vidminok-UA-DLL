@@ -36,7 +36,8 @@ enum {
     G_CASE_DICTIONARY_NOT_FOUND = 5,
     G_CASE_DICTIONARY_IO_ERROR = 6,
     G_CASE_DICTIONARY_INVALID = 7,
-    G_CASE_INTERNAL_ERROR = 8
+    G_CASE_INTERNAL_ERROR = 8,
+    G_CASE_UNSUPPORTED_NAME = 9
 };
 
 enum {
@@ -62,6 +63,8 @@ uint32_t G_CASE_CALL GCaseGetAbiVersion(void);
  * above. The input must be a nonempty, NUL-terminated UTF-16 string with
  * well-formed surrogate pairs. AUTO requires a patronymic and is invalid
  * for a standalone given name.
+ * The initial implementation returns G_CASE_UNSUPPORTED_NAME when no
+ * implemented rule covers an oblique case for the requested name and sex.
  *
  * Pass NULL and zero capacity to query the required size. On success or
  * G_CASE_BUFFER_TOO_SMALL, required_units receives the total number of
@@ -76,6 +79,8 @@ uint32_t G_CASE_CALL GCaseGetAbiVersion(void);
  * вище констант. На вході потрібен непорожній UTF-16 рядок із кінцевим
  * NUL та коректними сурогатними парами. AUTO потребує по батькові й
  * для окремого імені є неприпустимим.
+ * Початкова реалізація повертає G_CASE_UNSUPPORTED_NAME, якщо для імені
+ * та статі ще немає правила для запитаного непрямого відмінка.
  *
  * Для запиту розміру передайте NULL і нульову місткість. У разі
  * успіху або G_CASE_BUFFER_TOO_SMALL параметр required_units отримує

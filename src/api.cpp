@@ -1,0 +1,85 @@
+#include <g_case/api.h>
+#include "core/given_name.h"
+
+#include <limits>
+#include <string>
+
+namespace {
+
+// A Windows wchar_t stores one UTF-16 unit. Copy units explicitly because
+// the public uint16_t buffer and wchar_t have distinct C++ types.
+// Windows wchar_t зберігає одну одиницю UTF-16. Копіюємо одиниці явно,
+// оскільки публічний uint16_t і wchar_t мають різні типи C++.
+static_assert(sizeof(wchar_t) == sizeof(GCaseCodeUnit));
+
+bool readUtf16(const GCaseCodeUnit *input, std::wstring &text) {
+    while (*input != 0) {
+        const auto unit = *input++;
+        if (unit >= 0xD800 && unit <= 0xDBFF) {
+            const auto low = *input;
+            if (low < 0xDC00 || low > 0xDFFF) {
+                return false;
+            }
+            text.push_back(static_cast<wchar_t>(unit));
+            text.push_back(static_cast<wchar_t>(*input++));
+        } else if (unit >= 0xDC00 && unit <= 0xDFFF) {
+            return false;
+        } else {
+            text.push_back(static_cast<wchar_t>(unit));
+        }
+    }
+    return true;
+}
+
+}
+
+uint32_t G_CASE_CALL GCaseGetAbiVersion(void) {
+    return G_CASE_ABI_VERSION;
+}
+
+GCaseStatus G_CASE_CALL GCaseDeclineGivenNameW(
+    const GCaseCodeUnit *name, int32_t sex, int32_t grammaticalCase,
+    GCaseCodeUnit *output, uint32_t capacityUnits, uint32_t *requiredUnits) {
+    if (!requiredUnits) {
+        return G_CASE_INVALID_ARGUMENT;
+    }
+    *requiredUnits = 0;
+    if (!name || !*name || (sex != G_CASE_SEX_MALE && sex != G_CASE_SEX_FEMALE) ||
+        grammaticalCase < G_CASE_NOMINATIVE || grammaticalCase > G_CASE_VOCATIVE ||
+        (!output && capacityUnits != 0)) {
+        return G_CASE_INVALID_ARGUMENT;
+    }
+
+    // Compute the full answer before touching the output buffer. No C++
+    // allocation failure or exception can cross the public ABI.
+    // Обчислюємо повну відповідь до запису у вихідний буфер. Помилки
+    // виділення пам’яті та винятки C++ не можуть перетнути межу ABI.
+    try {
+        std::wstring input;
+        if (!readUtf16(name, input)) {
+            return G_CASE_INVALID_UTF16;
+        }
+        std::wstring result;
+        const auto status = g_case::declineGivenName(input, sex, grammaticalCase, result);
+        if (status != G_CASE_OK) {
+            return status;
+        }
+        if (result.size() >= std::numeric_limits<uint32_t>::max()) {
+            return G_CASE_INTERNAL_ERROR;
+        }
+        *requiredUnits = static_cast<uint32_t>(result.size()) + 1;
+        if (!output) {
+            return G_CASE_OK;
+        }
+        if (capacityUnits < *requiredUnits) {
+            return G_CASE_BUFFER_TOO_SMALL;
+        }
+        for (size_t index = 0; index < result.size(); ++index) {
+            output[index] = static_cast<GCaseCodeUnit>(result[index]);
+        }
+        output[result.size()] = 0;
+        return G_CASE_OK;
+    } catch (...) {
+        return G_CASE_INTERNAL_ERROR;
+    }
+}
