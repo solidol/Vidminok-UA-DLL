@@ -1,5 +1,5 @@
-#ifndef PADEG_API_H
-#define PADEG_API_H
+#ifndef G_CASE_API_H
+#define G_CASE_API_H
 
 #include <stdint.h>
 
@@ -14,48 +14,48 @@
  * відповідати наведеним нижче на обох архітектурах.
  */
 #if defined(_WIN32) && !defined(_WIN64)
-#define PADEG_CALL __stdcall
+#define G_CASE_CALL __stdcall
 #else
-#define PADEG_CALL
+#define G_CASE_CALL
 #endif
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-typedef uint16_t PadegCodeUnit;
-typedef int32_t PadegStatus;
+typedef uint16_t GCaseCodeUnit;
+typedef int32_t GCaseStatus;
 
 enum {
-    PADEG_ABI_VERSION = 1,
-    PADEG_OK = 0,
-    PADEG_INVALID_ARGUMENT = 1,
-    PADEG_INVALID_UTF16 = 2,
-    PADEG_BUFFER_TOO_SMALL = 3,
-    PADEG_SEX_UNDETERMINED = 4,
-    PADEG_DICTIONARY_NOT_FOUND = 5,
-    PADEG_DICTIONARY_IO_ERROR = 6,
-    PADEG_DICTIONARY_INVALID = 7,
-    PADEG_INTERNAL_ERROR = 8
+    G_CASE_ABI_VERSION = 1,
+    G_CASE_OK = 0,
+    G_CASE_INVALID_ARGUMENT = 1,
+    G_CASE_INVALID_UTF16 = 2,
+    G_CASE_BUFFER_TOO_SMALL = 3,
+    G_CASE_SEX_UNDETERMINED = 4,
+    G_CASE_DICTIONARY_NOT_FOUND = 5,
+    G_CASE_DICTIONARY_IO_ERROR = 6,
+    G_CASE_DICTIONARY_INVALID = 7,
+    G_CASE_INTERNAL_ERROR = 8
 };
 
 enum {
-    PADEG_CASE_NOMINATIVE = 1,
-    PADEG_CASE_GENITIVE = 2,
-    PADEG_CASE_DATIVE = 3,
-    PADEG_CASE_ACCUSATIVE = 4,
-    PADEG_CASE_INSTRUMENTAL = 5,
-    PADEG_CASE_LOCATIVE = 6,
-    PADEG_CASE_VOCATIVE = 7
+    G_CASE_NOMINATIVE = 1,
+    G_CASE_GENITIVE = 2,
+    G_CASE_DATIVE = 3,
+    G_CASE_ACCUSATIVE = 4,
+    G_CASE_INSTRUMENTAL = 5,
+    G_CASE_LOCATIVE = 6,
+    G_CASE_VOCATIVE = 7
 };
 
 enum {
-    PADEG_SEX_AUTO = 0,
-    PADEG_SEX_MALE = 1,
-    PADEG_SEX_FEMALE = 2
+    G_CASE_SEX_AUTO = 0,
+    G_CASE_SEX_MALE = 1,
+    G_CASE_SEX_FEMALE = 2
 };
 
-uint32_t PADEG_CALL PadegGetAbiVersion(void);
+uint32_t G_CASE_CALL GCaseGetAbiVersion(void);
 
 /*
  * Decline a given name using an explicit sex and a case from the constants
@@ -64,7 +64,7 @@ uint32_t PADEG_CALL PadegGetAbiVersion(void);
  * for a standalone given name.
  *
  * Pass NULL and zero capacity to query the required size. On success or
- * PADEG_BUFFER_TOO_SMALL, required_units receives the total number of
+ * G_CASE_BUFFER_TOO_SMALL, required_units receives the total number of
  * UTF-16 code units including the terminator. On other errors it receives
  * zero when supplied. required_units is mandatory. An undersized buffer is
  * untouched. Input, output, and required_units must not overlap.
@@ -78,7 +78,7 @@ uint32_t PADEG_CALL PadegGetAbiVersion(void);
  * для окремого імені є неприпустимим.
  *
  * Для запиту розміру передайте NULL і нульову місткість. У разі
- * успіху або PADEG_BUFFER_TOO_SMALL параметр required_units отримує
+ * успіху або G_CASE_BUFFER_TOO_SMALL параметр required_units отримує
  * кількість кодових одиниць UTF-16 разом із кінцевим NUL. За інших
  * помилок у нього записується нуль, якщо вказівник передано.
  * Параметр required_units обов'язковий. Замалий буфер лишається
@@ -89,9 +89,9 @@ uint32_t PADEG_CALL PadegGetAbiVersion(void);
  * змінило результат між запитом розміру й записом, повторіть виклик
  * із новим повідомленим розміром.
  */
-PadegStatus PADEG_CALL PadegDeclineGivenNameW(
-    const PadegCodeUnit *name, int32_t sex, int32_t grammatical_case,
-    PadegCodeUnit *output, uint32_t capacity_units, uint32_t *required_units);
+GCaseStatus G_CASE_CALL GCaseDeclineGivenNameW(
+    const GCaseCodeUnit *name, int32_t sex, int32_t grammatical_case,
+    GCaseCodeUnit *output, uint32_t capacity_units, uint32_t *required_units);
 
 /*
  * Reload exceptions from an absolute UTF-16 filename. NULL selects
@@ -107,7 +107,7 @@ PadegStatus PADEG_CALL PadegDeclineGivenNameW(
  * успішного наступні виклики використовують перевірений знімок.
  * Помилки словника повертаються наведеними вище статусами.
  */
-PadegStatus PADEG_CALL PadegReloadExceptionsW(const PadegCodeUnit *absolute_path);
+GCaseStatus G_CASE_CALL GCaseReloadExceptionsW(const GCaseCodeUnit *absolute_path);
 
 #ifdef __cplusplus
 }
