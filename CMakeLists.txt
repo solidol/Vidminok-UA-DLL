@@ -17,7 +17,12 @@ target_compile_options(g_case_probe PRIVATE /W4 /utf-8)
 target_compile_definitions(g_case_probe PRIVATE _WIN32_WINNT=0x0601)
 target_link_libraries(g_case_probe PRIVATE oleaut32 uuid)
 
+add_executable(g_case_probe_client examples/abi-probe/probe_client.cpp)
+target_include_directories(g_case_probe_client PRIVATE include)
+target_compile_features(g_case_probe_client PRIVATE cxx_std_17)
+target_compile_options(g_case_probe_client PRIVATE /W4 /utf-8)
+
 # Use the static CRT for this probe. OS compatibility still requires runtime verification.
 # Для прототипу використовується статична CRT. Сумісність з ОС слід перевірити запуском.
-set_property(TARGET g_case_probe PROPERTY
+set_property(TARGET g_case_probe g_case_probe_client PROPERTY
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
