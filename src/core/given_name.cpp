@@ -55,8 +55,8 @@ constexpr Ending lukashEndings[] = {
 
 // The Dmytro pattern replaces nominative -o and keeps the rest of the stem.
 // Зразок Дмитра замінює кінцеве -о називного та зберігає решту основи.
-// Ukrainian Orthography (2026), section 143(3); for Petro, sections 83(1)(1) and 87(1)(1).
-// Український правопис (2026), § 143, ч. 3; для Петра також § 83, ч. 1, п. 1 та § 87, ч. 1, п. 1.
+// Ukrainian Orthography (2026), section 143(3); for Petro, sections 83(1)(1) and 87(1)(3).
+// Український правопис (2026), § 143, ч. 3; для Петра також § 83, ч. 1, п. 1 та § 87, ч. 1, п. 3.
 constexpr Ending dmytroEndings[] = {
     {L"", L""}, {L"о", L"О"}, {L"а", L"А"}, {L"ові", L"ОВІ"},
     {L"а", L"А"}, {L"ом", L"ОМ"}, {L"ові", L"ОВІ"}, {L"е", L"Е"},
@@ -133,25 +133,38 @@ GCaseStatus declineGivenName(
     return G_CASE_UNSUPPORTED_NAME;
 }
 
+int32_t inferPatronymicSex(const std::wstring &name) {
+    if (name.find_first_of(L" \t\r\n\v\f") != name.npos) {
+        return G_CASE_SEX_AUTO;
+    }
+    if (hasSuffix(name, L"ич", 2)) {
+        return G_CASE_SEX_MALE;
+    }
+    if (hasSuffix(name, L"івна", 4) || hasSuffix(name, L"ївна", 4)) {
+        return G_CASE_SEX_FEMALE;
+    }
+    return G_CASE_SEX_AUTO;
+}
+
 GCaseStatus declinePatronymic(
     const std::wstring &name, int32_t sex, int32_t grammaticalCase, std::wstring &result) {
     // Match only established suffixes. AUTO identifies the paradigm from the input.
     // Розпізнаємо лише встановлені суфікси. AUTO визначає парадигму за входом.
-    const bool male = hasSuffix(name, L"ич", 2);
-    const bool female = hasSuffix(name, L"івна", 4) || hasSuffix(name, L"ївна", 4);
-    if (!male && !female) {
+    const int32_t inferred = inferPatronymicSex(name);
+    if (inferred == G_CASE_SEX_AUTO) {
         return sex == G_CASE_SEX_AUTO ? G_CASE_SEX_UNDETERMINED : G_CASE_UNSUPPORTED_NAME;
     }
-    if ((male && sex == G_CASE_SEX_FEMALE) || (female && sex == G_CASE_SEX_MALE)) {
+    if (sex != G_CASE_SEX_AUTO && sex != inferred) {
         return G_CASE_UNSUPPORTED_NAME;
     }
     if (grammaticalCase == G_CASE_NOMINATIVE) {
         result = name;
         return G_CASE_OK;
     }
+    const bool male = inferred == G_CASE_SEX_MALE;
     const auto &ending = male ? malePatronymicEndings[grammaticalCase]
                               : hardStemEndings[grammaticalCase];
-    result = name.substr(0, name.size() - (female ? 1 : 0));
+    result = name.substr(0, name.size() - (male ? 0 : 1));
     result += name.back() == (male ? L'Ч' : L'А') ? ending.upper : ending.lower;
     return G_CASE_OK;
 }

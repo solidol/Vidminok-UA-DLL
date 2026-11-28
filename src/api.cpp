@@ -1,4 +1,5 @@
 #include <g_case/api.h>
+#include "core/full_name.h"
 #include "core/given_name.h"
 #include "dictionary/dictionary.h"
 
@@ -99,6 +100,55 @@ GCaseStatus G_CASE_CALL GCaseDeclinePatronymicW(
     GCaseCodeUnit *output, uint32_t capacityUnits, uint32_t *requiredUnits) {
     return declineText(name, sex, grammaticalCase, output, capacityUnits, requiredUnits,
         g_case::declinePatronymic, true);
+}
+
+GCaseStatus G_CASE_CALL GCaseDeclineSurnameW(
+    const GCaseCodeUnit *name, int32_t sex, int32_t grammaticalCase,
+    GCaseCodeUnit *output, uint32_t capacityUnits, uint32_t *requiredUnits) {
+    return declineText(name, sex, grammaticalCase, output, capacityUnits, requiredUnits,
+        g_case::declineSurname, false);
+}
+
+GCaseStatus G_CASE_CALL GCaseDeclineFullNameW(
+    const GCaseCodeUnit *name, int32_t sex, int32_t grammaticalCase,
+    GCaseCodeUnit *output, uint32_t capacityUnits, uint32_t *requiredUnits) {
+    return declineText(name, sex, grammaticalCase, output, capacityUnits, requiredUnits,
+        g_case::declineFullName, true);
+}
+
+GCaseStatus G_CASE_CALL GCaseGetFullNamePartW(
+    const GCaseCodeUnit *name, int32_t part, GCaseCodeUnit *output,
+    uint32_t capacityUnits, uint32_t *requiredUnits) {
+    if (part < G_CASE_FULL_NAME_SURNAME || part > G_CASE_FULL_NAME_PATRONYMIC) {
+        if (requiredUnits) {
+            *requiredUnits = 0;
+        }
+        return G_CASE_INVALID_ARGUMENT;
+    }
+    return declineText(name, G_CASE_SEX_AUTO, part, output, capacityUnits, requiredUnits,
+        [](const std::wstring &input, int32_t, int32_t index, std::wstring &result) {
+            return g_case::getFullNamePart(input, index, result);
+        }, true);
+}
+
+GCaseStatus G_CASE_CALL GCaseInferPatronymicSexW(const GCaseCodeUnit *name, int32_t *sex) {
+    if (!sex) {
+        return G_CASE_INVALID_ARGUMENT;
+    }
+    *sex = G_CASE_SEX_AUTO;
+    if (!name || !*name) {
+        return G_CASE_INVALID_ARGUMENT;
+    }
+    try {
+        std::wstring input;
+        if (!readUtf16(name, input)) {
+            return G_CASE_INVALID_UTF16;
+        }
+        *sex = g_case::inferPatronymicSex(input);
+        return *sex == G_CASE_SEX_AUTO ? G_CASE_SEX_UNDETERMINED : G_CASE_OK;
+    } catch (...) {
+        return G_CASE_INTERNAL_ERROR;
+    }
 }
 
 GCaseStatus G_CASE_CALL GCaseReloadExceptionsW(const GCaseCodeUnit *absolutePath) {

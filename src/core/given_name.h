@@ -11,5 +11,6 @@ GCaseStatus declineGivenName(
     const std::wstring &name, int32_t sex, int32_t grammaticalCase, std::wstring &result);
 GCaseStatus declinePatronymic(
     const std::wstring &name, int32_t sex, int32_t grammaticalCase, std::wstring &result);
+int32_t inferPatronymicSex(const std::wstring &name);
 
 }

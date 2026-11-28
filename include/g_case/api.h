@@ -115,6 +115,52 @@ GCaseStatus G_CASE_CALL GCaseDeclinePatronymicW(
     const GCaseCodeUnit *name, int32_t sex, int32_t grammatical_case,
     GCaseCodeUnit *output, uint32_t capacity_units, uint32_t *required_units);
 
+enum {
+    G_CASE_FULL_NAME_SURNAME = 1,
+    G_CASE_FULL_NAME_GIVEN_NAME = 2,
+    G_CASE_FULL_NAME_PATRONYMIC = 3
+};
+
+/*
+ * Surname uses an explicit sex. Full-name input is surname, given name,
+ * and optional patronymic in that order, separated by spaces or tabs.
+ * AUTO in the full-name operation requires a recognizable patronymic.
+ * Output uses a single space between components and the given-name buffer
+ * convention. An unsupported component prevents partial output.
+ *
+ * Для прізвища стать указують явно. На вході ПІБ ідуть прізвище, ім’я
+ * та необов’язкове по батькові, розділені пробілами або табуляціями.
+ * AUTO для ПІБ потребує розпізнаваного імені по батькові. Результат
+ * з’єднує компоненти одним пробілом і використовує контракт буфера
+ * для імені. Непідтримуваний компонент унеможливлює частковий результат.
+ */
+GCaseStatus G_CASE_CALL GCaseDeclineSurnameW(
+    const GCaseCodeUnit *name, int32_t sex, int32_t grammatical_case,
+    GCaseCodeUnit *output, uint32_t capacity_units, uint32_t *required_units);
+GCaseStatus G_CASE_CALL GCaseDeclineFullNameW(
+    const GCaseCodeUnit *name, int32_t sex, int32_t grammatical_case,
+    GCaseCodeUnit *output, uint32_t capacity_units, uint32_t *required_units);
+
+/*
+ * Extract a positional component using the same buffer convention.
+ * A missing optional patronymic is returned as an empty string.
+ *
+ * Повертає компонент за його позицією, використовуючи той самий контракт
+ * буфера. Відсутнє необов’язкове по батькові повертається порожнім рядком.
+ */
+GCaseStatus G_CASE_CALL GCaseGetFullNamePartW(
+    const GCaseCodeUnit *name, int32_t part, GCaseCodeUnit *output,
+    uint32_t capacity_units, uint32_t *required_units);
+
+/*
+ * Identify the patronymic paradigm by its suffix. Sets sex to AUTO when
+ * inference fails and returns G_CASE_SEX_UNDETERMINED for unknown suffixes.
+ *
+ * Визначає парадигму імені по батькові за суфіксом. Якщо це неможливо,
+ * записує AUTO. Для невідомого суфікса повертає G_CASE_SEX_UNDETERMINED.
+ */
+GCaseStatus G_CASE_CALL GCaseInferPatronymicSexW(const GCaseCodeUnit *name, int32_t *sex);
+
 /*
  * Reload exceptions from an absolute UTF-16 filename. NULL selects
  * data\exceptions.txt relative to the main DLL. Missing default data is

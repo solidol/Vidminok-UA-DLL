@@ -53,6 +53,13 @@ cmake --build build/probe-x64 --config Release
 
 ```powershell
 & "build/delphi-probe-Win64/out/GCaseDelphiProbe.exe" "build/probe-x64/Release/g_case.dll" "Олена" female
+$client = "build/delphi-probe-Win64/out/GCaseDelphiProbe.exe"
+$dll = "build/probe-x64/Release/g_case.dll"
+& $client $dll surname "Шевченко" male
+& $client $dll patronymic "Іванівна" auto
+& $client $dll full "Шевченко Олена Іванівна" auto
+& $client $dll split "Шевченко Олена Іванівна"
+& $client $dll infer "Іванівна"
 ```
 
 Алгоритмічні правила охоплюють Олену, Анну, Інну, Тетяну, Оксану,

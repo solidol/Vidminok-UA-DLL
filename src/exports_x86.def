@@ -2,4 +2,8 @@ EXPORTS
     GCaseGetAbiVersion=_GCaseGetAbiVersion@0
     GCaseDeclineGivenNameW=_GCaseDeclineGivenNameW@24
     GCaseDeclinePatronymicW=_GCaseDeclinePatronymicW@24
+    GCaseDeclineSurnameW=_GCaseDeclineSurnameW@24
+    GCaseDeclineFullNameW=_GCaseDeclineFullNameW@24
+    GCaseGetFullNamePartW=_GCaseGetFullNamePartW@20
+    GCaseInferPatronymicSexW=_GCaseInferPatronymicSexW@8
     GCaseReloadExceptionsW=_GCaseReloadExceptionsW@4

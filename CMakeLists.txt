@@ -24,6 +24,7 @@ file(SHA256 "${G_CASE_BUILTIN_DICTIONARY}" G_CASE_BUILTIN_DICTIONARY_HASH)
 configure_file(src/dictionary/builtin.rc.in "${CMAKE_CURRENT_BINARY_DIR}/g_case_builtin.rc" @ONLY)
 
 add_library(g_case SHARED src/api.cpp src/core/given_name.cpp
+    src/core/full_name.cpp
     src/dictionary/dictionary.cpp "${CMAKE_CURRENT_BINARY_DIR}/g_case_builtin.rc")
 if(CMAKE_VS_PLATFORM_NAME STREQUAL "Win32")
     target_sources(g_case PRIVATE src/exports_x86.def)
