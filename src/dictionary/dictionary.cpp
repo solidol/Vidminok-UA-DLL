@@ -1,4 +1,5 @@
 #include "dictionary.h"
+#include "../core/name_text.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -118,6 +119,7 @@ bool parseDictionary(std::string_view bytes, Dictionary &result) {
                 return false;
             }
             forms[index] = form;
+            normalizeNameApostrophes(forms[index]);
             if (!last) {
                 line.remove_prefix(tab + 1);
             }
@@ -179,10 +181,16 @@ bool parseLegacyDictionary(std::string_view bytes, ExternalDictionary &result) {
             if (line.size() < 3 || line.back() != L']') return false;
             sawSection = true;
             section = nullptr;
-            if (line == L"[НеСклоняется]") section = &result.indeclinable;
-            if (line == L"[НеСклоняетсяПередДефисом]") section = &result.fixedBeforeHyphen;
+            // Match Ukrainian section names and the historical on-disk aliases.
+            // Розпізнаємо українські назви секцій та історичні назви у файлах.
+            if (line == L"[НеВідмінюється]" ||
+                line == L"\u005b\u041d\u0435\u0421\u043a\u043b\u043e\u043d\u044f\u0435\u0442\u0441\u044f\u005d") section = &result.indeclinable;
+            if (line == L"[НеВідмінюєтьсяПередДефісом]" ||
+                line == L"\u005b\u041d\u0435\u0421\u043a\u043b\u043e\u043d\u044f\u0435\u0442\u0441\u044f\u041f\u0435\u0440\u0435\u0434\u0414\u0435\u0444\u0438\u0441\u043e\u043c\u005d") section = &result.fixedBeforeHyphen;
         } else if (section) {
-            section->emplace(line);
+            std::wstring entry(line);
+            normalizeNameApostrophes(entry);
+            section->emplace(std::move(entry));
         }
     }
     return sawSection;
@@ -312,6 +320,7 @@ bool findDictionaryForm(const std::wstring &name, int32_t sex, int32_t grammatic
     const auto external = current.external.names.find(key);
     if (external != current.external.names.end()) {
         result = external->second[index];
+        matchNameCase(name, result);
         return true;
     }
     if (current.external.indeclinable.find(name) != current.external.indeclinable.end()) {
@@ -324,6 +333,7 @@ bool findDictionaryForm(const std::wstring &name, int32_t sex, int32_t grammatic
         return false;
     }
     result = entry->second[index];
+    matchNameCase(name, result);
     return true;
 }
 

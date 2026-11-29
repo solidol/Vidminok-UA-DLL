@@ -54,6 +54,10 @@ constexpr Ending maleAdjective[] = {
     {L"ого", L"ОГО"}, {L"ому", L"ОМУ"}, {L"ого", L"ОГО"},
     {L"им", L"ИМ"}, {L"ому", L"ОМУ"}, {L"ий", L"ИЙ"},
 };
+constexpr Ending softMaleAdjective[] = {
+    {L"ього", L"ЬОГО"}, {L"ьому", L"ЬОМУ"}, {L"ього", L"ЬОГО"},
+    {L"ім", L"ІМ"}, {L"ьому", L"ЬОМУ"}, {L"ій", L"ІЙ"},
+};
 constexpr Ending femaleAdjective[] = {
     {L"ої", L"ОЇ"}, {L"ій", L"ІЙ"}, {L"у", L"У"},
     {L"ою", L"ОЮ"}, {L"ій", L"ІЙ"}, {L"а", L"А"},
@@ -176,7 +180,12 @@ GCaseStatus declineSingleSurname(const std::wstring &name, int32_t sex, int32_t 
     } else if (sex == G_CASE_SEX_MALE && (endsWith(name, L"ов") ||
             endsWith(name, L"ев") || endsWith(name, L"єв"))) {
         endings = possessiveMale;
-    } else if (sex == G_CASE_SEX_MALE && (endsWith(name, L"ай") || endsWith(name, L"ій"))) {
+    } else if (sex == G_CASE_SEX_MALE && sameName(name, L"Синій")) {
+        // Ukrainian Orthography (2026), § 103 and § 142(2), soft adjective.
+        // Український правопис (2026), § 103 і § 142, ч. 2, м’яка група прикметників.
+        endings = softMaleAdjective;
+        trim = 2;
+    } else if (sex == G_CASE_SEX_MALE && (endsWith(name, L"ай") || sameName(name, L"Остафій"))) {
         endings = softMaleYod;
         trim = 1;
     } else if (sex == G_CASE_SEX_MALE && sameName(name, L"Запорожець")) {

@@ -1,5 +1,6 @@
 #include "../core/full_name.h"
 #include "../core/given_name.h"
+#include "../core/name_text.h"
 #include "../core/organization.h"
 #include "../dictionary/dictionary.h"
 
@@ -85,12 +86,11 @@ void report(std::atomic<Callback> &slot, const char *message) {
     }
 }
 
-// Legacy consumers receive the original text for a rule not yet ported.
-// Report this through the optional message callback and bound every write.
-// Для ще не перенесеного правила старий клієнт отримує початковий текст.
-// Повідомляємо про це через необов’язковий callback і обмежуємо запис.
-int32_t run(Operation operation, const std::wstring &input, int32_t mode, int32_t grammaticalCase,
+// Return a distinct failure for unsupported input even without a callback.
+// Повертаємо окремий код помилки для непідтримуваних даних навіть без callback.
+int32_t run(Operation operation, std::wstring input, int32_t mode, int32_t grammaticalCase,
     char *output, int32_t *length) {
+    if (operation != g_case::declineOrganization) g_case::normalizeNameApostrophes(input);
     std::wstring result;
     int32_t status = 0;
     if (grammaticalCase < G_CASE_NOMINATIVE || grammaticalCase > G_CASE_VOCATIVE) {
@@ -99,7 +99,7 @@ int32_t run(Operation operation, const std::wstring &input, int32_t mode, int32_
     } else if (!input.empty()) {
         const auto code = operation(input, mode, grammaticalCase, result);
         if (code != G_CASE_OK) {
-            if (code == G_CASE_SEX_UNDETERMINED) status = -2;
+            status = code == G_CASE_SEX_UNDETERMINED ? -2 : -6;
             report(messageCallback, "GCase: original text retained");
             result = input;
         }
@@ -212,7 +212,8 @@ extern "C" int32_t G_CASE_CALL GCaseLegacySex(const char *text) {
 extern "C" int32_t G_CASE_CALL GCaseLegacyNameParts(const char *text, NameParts *parts) {
     return guard([&] {
         if (!parts) return -1;
-        const auto input = decode(text);
+        auto input = decode(text);
+        g_case::normalizeNameApostrophes(input);
         std::wstring surname, given, patronymic;
         if (g_case::getFullNamePart(input, G_CASE_FULL_NAME_SURNAME, surname) != G_CASE_OK ||
             g_case::getFullNamePart(input, G_CASE_FULL_NAME_GIVEN_NAME, given) != G_CASE_OK ||

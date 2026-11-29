@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.27)
-project(GCase LANGUAGES C CXX)
+project(GCase VERSION 0.1.1.50 LANGUAGES C CXX)
 
 if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_VS_PLATFORM_NAME MATCHES "^(Win32|x64)$")
     message(FATAL_ERROR "Select an MSVC Visual Studio generator with -A Win32 or -A x64")
@@ -18,6 +18,7 @@ target_compile_definitions(g_case_probe PRIVATE _WIN32_WINNT=0x0601)
 target_link_libraries(g_case_probe PRIVATE oleaut32 uuid)
 
 enable_language(RC)
+configure_file(src/version.rc.in "${CMAKE_CURRENT_BINARY_DIR}/g_case_version.rc" @ONLY)
 set(G_CASE_BUILTIN_DICTIONARY "${CMAKE_CURRENT_SOURCE_DIR}/data/builtin_names.tsv")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${G_CASE_BUILTIN_DICTIONARY}")
 file(SHA256 "${G_CASE_BUILTIN_DICTIONARY}" G_CASE_BUILTIN_DICTIONARY_HASH)
@@ -25,7 +26,8 @@ configure_file(src/dictionary/builtin.rc.in "${CMAKE_CURRENT_BINARY_DIR}/g_case_
 
 add_library(g_case SHARED src/api.cpp src/core/given_name.cpp
     src/core/full_name.cpp src/core/organization.cpp
-    src/dictionary/dictionary.cpp "${CMAKE_CURRENT_BINARY_DIR}/g_case_builtin.rc")
+    src/dictionary/dictionary.cpp "${CMAKE_CURRENT_BINARY_DIR}/g_case_builtin.rc"
+    "${CMAKE_CURRENT_BINARY_DIR}/g_case_version.rc")
 if(CMAKE_VS_PLATFORM_NAME STREQUAL "Win32")
     target_sources(g_case PRIVATE src/exports_x86.def src/legacy/ansi.cpp)
 else()
@@ -62,7 +64,8 @@ add_custom_command(OUTPUT "${G_CASE_OFFICE_TLB}" "${G_CASE_OFFICE_HEADER}"
     VERBATIM)
 configure_file(adapters/office/module.rc.in "${CMAKE_CURRENT_BINARY_DIR}/g_case_office.rc" @ONLY)
 add_library(g_case_office SHARED adapters/office/adapter.cpp ${G_CASE_OFFICE_EXPORTS}
-    "${G_CASE_OFFICE_TLB}" "${G_CASE_OFFICE_HEADER}" "${CMAKE_CURRENT_BINARY_DIR}/g_case_office.rc")
+    "${G_CASE_OFFICE_TLB}" "${G_CASE_OFFICE_HEADER}" "${CMAKE_CURRENT_BINARY_DIR}/g_case_office.rc"
+    "${CMAKE_CURRENT_BINARY_DIR}/g_case_version.rc")
 add_dependencies(g_case_office g_case)
 target_include_directories(g_case_office PRIVATE include "${CMAKE_CURRENT_BINARY_DIR}")
 target_compile_features(g_case_office PRIVATE cxx_std_17)
@@ -98,3 +101,15 @@ install(FILES docs/office.md docs/dictionary.md docs/organization-and-ansi.md do
     DESTINATION docs)
 install(FILES data/builtin_names.tsv DESTINATION data)
 install(FILES legacy/Readme.txt DESTINATION legacy)
+
+if(CMAKE_VS_PLATFORM_NAME STREQUAL "Win32")
+    set(G_CASE_REGISTRAR_FALLBACK "if exist \"%SystemRoot%\\SysWOW64\\regsvr32.exe\" set \"G_CASE_REGSVR=%SystemRoot%\\SysWOW64\\regsvr32.exe\"")
+else()
+    set(G_CASE_REGISTRAR_FALLBACK "if exist \"%SystemRoot%\\Sysnative\\regsvr32.exe\" set \"G_CASE_REGSVR=%SystemRoot%\\Sysnative\\regsvr32.exe\"")
+endif()
+set(G_CASE_REGISTRATION_MODE "")
+configure_file(adapters/office/register.bat.in "${CMAKE_CURRENT_BINARY_DIR}/register_g_case.bat" @ONLY NEWLINE_STYLE CRLF)
+set(G_CASE_REGISTRATION_MODE "/u ")
+configure_file(adapters/office/register.bat.in "${CMAKE_CURRENT_BINARY_DIR}/unregister_g_case.bat" @ONLY NEWLINE_STYLE CRLF)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/register_g_case.bat"
+    "${CMAKE_CURRENT_BINARY_DIR}/unregister_g_case.bat" DESTINATION bin)
