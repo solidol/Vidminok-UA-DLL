@@ -1,0 +1,39 @@
+import "oaidl.idl";
+import "ocidl.idl";
+
+// Keep the historical type identity, signatures and vtable order.
+// Зберігаємо історичні ідентифікатори, сигнатури й порядок методів.
+[
+    object, dual, oleautomation,
+    uuid(A8E51E43-937F-414B-85DB-FC1BB7A38734)
+]
+interface IDeclension : IDispatch {
+    [id(201)] HRESULT GetFIOPadeg([in] BSTR cLastName, [in] BSTR cFirstName,
+        [in] BSTR cMiddleName, [in] BSTR cSex, [in] long nPadeg, [out, retval] BSTR *res);
+    [id(202)] HRESULT GetFIOPadegFS([in] BSTR cFIO, [in] BSTR cSex,
+        [in] long nPadeg, [out, retval] BSTR *res);
+    [id(203)] HRESULT GetIFPadeg([in] BSTR cFirstName, [in] BSTR cLastName,
+        [in] BSTR cSex, [in] long nPadeg, [out, retval] BSTR *res);
+    [id(204)] HRESULT GetIFPadegFS([in] BSTR cIF, [in] BSTR cSex,
+        [in] long nPadeg, [out, retval] BSTR *res);
+    [id(205)] HRESULT GetAppointmentPadeg([in] BSTR cAppointment,
+        [in] long nPadeg, [out, retval] BSTR *res);
+    [id(206)] HRESULT GetOfficePadeg([in] BSTR cOffice, [in] long nPadeg, [out, retval] BSTR *res);
+    [id(208)] HRESULT GetSex([in] BSTR cMiddleName, [out, retval] long *res);
+    [id(209)] HRESULT SeparateFIO([in] BSTR cFIO, [in, out] BSTR *cLastName,
+        [in, out] BSTR *cFirstName, [in, out] BSTR *cMiddleName);
+    [id(207)] HRESULT GetFullAppointmentPadeg([in] BSTR cAppointment, [in] BSTR cOffice,
+        [in] long nPadeg, [out, retval] BSTR *res);
+    [id(210)] HRESULT UpdateDictionary([out, retval] VARIANT_BOOL *res);
+    [id(211), propget] HRESULT DictionaryFileName([out, retval] BSTR *value);
+    [id(211), propput] HRESULT DictionaryFileName([in] BSTR value);
+};
+
+[uuid(C789218C-37FF-4D22-B978-9B54C03A2D25), version(1.0)]
+library padeg_ua {
+    importlib("stdole2.tlb");
+    [uuid(B21B2752-8C41-41D8-A0DC-98A368D8296E)]
+    coclass Declension {
+        [default] interface IDeclension;
+    };
+};

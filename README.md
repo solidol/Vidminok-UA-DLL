@@ -6,6 +6,7 @@
 Початкова бібліотека `g_case.dll` містить першу групу правил для імен
 із твердою основою. [Приклад виклику з Delphi](docs/windows-probe.md#відмінювання-імен).
 [Посади, підрозділи й ANSI-сумісність](docs/organization-and-ansi.md).
+[Адаптер Office, приклад VBA та пакування](docs/office.md).
 
 ## Структура проєкту
 
@@ -13,6 +14,7 @@
 |---|---|
 | [include/g_case/](include/g_case/) | Публічні заголовки C API |
 | [src/](src/) | Реалізація C++ та прототип DLL |
+| [adapters/office/](adapters/office/) | Адаптер COM Automation |
 | [docs/](docs/) | Технічна документація та опис сумісності зі старою DLL |
 | [legacy/](legacy/) | Еталонна x86 DLL, оригінальний опис і проєкт Delphi в `delphi/` |
 | [TASKS.txt](TASKS.txt) | Завдання міграції та критерії приймання |

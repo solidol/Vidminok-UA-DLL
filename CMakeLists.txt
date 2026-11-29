@@ -36,6 +36,40 @@ target_compile_features(g_case PRIVATE cxx_std_17)
 target_compile_options(g_case PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:/W4;/utf-8;/EHsc>")
 target_compile_definitions(g_case PRIVATE _WIN32_WINNT=0x0601)
 
+cmake_host_system_information(RESULT G_CASE_SDK_ROOT QUERY WINDOWS_REGISTRY
+    "HKLM/SOFTWARE/Microsoft/Windows Kits/Installed Roots" VALUE KitsRoot10 VIEW 32)
+set(G_CASE_SDK_VERSION "${CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION}")
+set(G_CASE_SDK_INCLUDE "${G_CASE_SDK_ROOT}/Include/${G_CASE_SDK_VERSION}")
+find_program(G_CASE_MIDL midl
+    HINTS "${G_CASE_SDK_ROOT}/bin/${G_CASE_SDK_VERSION}/x64" REQUIRED)
+set(G_CASE_OFFICE_TLB "${CMAKE_CURRENT_BINARY_DIR}/declension.tlb")
+set(G_CASE_OFFICE_HEADER "${CMAKE_CURRENT_BINARY_DIR}/declension_h.h")
+if(CMAKE_VS_PLATFORM_NAME STREQUAL "Win32")
+    set(G_CASE_MIDL_ENV win32)
+    set(G_CASE_OFFICE_EXPORTS adapters/office/exports_x86.def)
+else()
+    set(G_CASE_MIDL_ENV amd64)
+    set(G_CASE_OFFICE_EXPORTS adapters/office/exports_x64.def)
+endif()
+get_filename_component(G_CASE_COMPILER_DIRECTORY "${CMAKE_CXX_COMPILER}" DIRECTORY)
+add_custom_command(OUTPUT "${G_CASE_OFFICE_TLB}" "${G_CASE_OFFICE_HEADER}"
+    COMMAND "${CMAKE_COMMAND}" "-DMIDL=${G_CASE_MIDL}" "-DARCH=${G_CASE_MIDL_ENV}"
+        "-DCOMPILER_DIRECTORY=${G_CASE_COMPILER_DIRECTORY}" "-DSDK_INCLUDE=${G_CASE_SDK_INCLUDE}"
+        "-DOUTPUT_DIRECTORY=${CMAKE_CURRENT_BINARY_DIR}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/adapters/office/run_midl.cmake"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/adapters/office"
+    DEPENDS adapters/office/declension.idl adapters/office/run_midl.cmake
+    VERBATIM)
+configure_file(adapters/office/module.rc.in "${CMAKE_CURRENT_BINARY_DIR}/g_case_office.rc" @ONLY)
+add_library(g_case_office SHARED adapters/office/adapter.cpp ${G_CASE_OFFICE_EXPORTS}
+    "${G_CASE_OFFICE_TLB}" "${G_CASE_OFFICE_HEADER}" "${CMAKE_CURRENT_BINARY_DIR}/g_case_office.rc")
+add_dependencies(g_case_office g_case)
+target_include_directories(g_case_office PRIVATE include "${CMAKE_CURRENT_BINARY_DIR}")
+target_compile_features(g_case_office PRIVATE cxx_std_17)
+target_compile_options(g_case_office PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:/W4;/utf-8;/EHsc>")
+target_compile_definitions(g_case_office PRIVATE _WIN32_WINNT=0x0601 UNICODE _UNICODE)
+target_link_libraries(g_case_office PRIVATE ole32 oleaut32 advapi32 uuid)
+
 add_executable(g_case_probe_client examples/abi-probe/probe_client.cpp)
 target_include_directories(g_case_probe_client PRIVATE include)
 target_compile_features(g_case_probe_client PRIVATE cxx_std_17)
@@ -43,5 +77,16 @@ target_compile_options(g_case_probe_client PRIVATE /W4 /utf-8)
 
 # Use the static CRT for this probe. OS compatibility still requires runtime verification.
 # Для прототипу використовується статична CRT. Сумісність з ОС слід перевірити запуском.
-set_property(TARGET g_case g_case_probe g_case_probe_client PROPERTY
+set_property(TARGET g_case g_case_office g_case_probe g_case_probe_client PROPERTY
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+install(TARGETS g_case g_case_office RUNTIME DESTINATION bin)
+install(FILES include/g_case/api.h DESTINATION include/g_case)
+install(FILES examples/office/GCaseExample.bas DESTINATION examples/office)
+install(FILES examples/abi-probe/probe_client.cpp DESTINATION examples/abi-probe)
+install(FILES examples/delphi-probe/GCaseDelphiProbe.dpr examples/delphi-probe/GCaseDelphiProbe.dproj
+    DESTINATION examples/delphi-probe)
+install(FILES docs/office.md docs/dictionary.md docs/organization-and-ansi.md docs/windows-probe.md
+    DESTINATION docs)
+install(FILES data/builtin_names.tsv DESTINATION data)
+install(FILES legacy/Readme.txt DESTINATION legacy)

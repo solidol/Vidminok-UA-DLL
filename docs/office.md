@@ -1,0 +1,67 @@
+# GCase для Excel і Word
+
+Пакет містить дві DLL однакової розрядності в каталозі `bin`:
+`g_case_office.dll` для COM Automation і `g_case.dll` для відмінювання.
+Розрядність вибирають за Office або іншим процесом COM-клієнта.
+Адаптер використовує `Padeg_ua.Declension` і версію бібліотеки типів
+1.0. Окрему програму з C API можна підключити без реєстрації COM.
+
+## Реєстрація
+
+Зберігайте обидві DLL пакета в одному постійному каталозі. Запустіть
+PowerShell відповідної розрядності з правами адміністратора.
+На x64 Windows для 32-бітного Office використовуйте `SysWOW64`,
+для 64-бітного Office — `System32`. На 32-бітній Windows
+використовуйте `System32`. Приклад із каталогу розпакованого пакета:
+
+```powershell
+$dll = (Resolve-Path .\bin\g_case_office.dll).Path
+& "$env:windir\System32\regsvr32.exe" $dll
+# For the x86 DLL on x64 Windows, use SysWOW64 instead of System32.
+```
+
+Для видалення реєстрації повторіть команду з параметром `/u` перед
+шляхом DLL. Для оновлення закрийте Office, скасуйте реєстрацію старого
+адаптера відповідної розрядності, замініть обидві DLL і зареєструйте
+новий адаптер. Стару Delphi DLL з тим самим CLSID у цьому поданні
+слід зняти з реєстрації перед переходом. Спільне зі збіркою іншої
+розрядності зіставлення ProgID із CLSID лишається в реєстрі під час
+скасування реєстрації.
+
+## Виклик
+
+Імпортуйте `examples/office/GCaseExample.bas` у редакторі VBA Excel
+або Word і запустіть `GCaseExampleRun`. Введіть, наприклад,
+«Шевченко Олена Іванівна». Для типізованого виклику додайте посилання
+на бібліотеку типів адаптера через `Tools → References → Browse`:
+
+```vb
+Dim Engine As padeg_ua.IDeclension
+Set Engine = New padeg_ua.Declension
+Debug.Print Engine.GetFIOPadegFS(FullName, vbNullString, 2)
+```
+
+Порожня ознака статі просить визначити її за по батькові;
+для явного вибору передайте «м» або «ж». Межі відмінювання такі самі,
+як у ядрі GCase. Непідтримувана модель повертає COM-помилку
+`E_NOTIMPL`. `DictionaryFileName` задає шлях для наступного
+`UpdateDictionary` у цьому об’єкті. Після успішного оновлення
+словником користуються інші виклики до тієї самої DLL у процесі.
+
+## Пакування
+
+Побудуйте ціль `g_case_office` в окремих каталогах Win32 і x64
+через Visual Studio 2022 з компонентами C++ ATL та Windows SDK.
+Інсталяційний крок копіює обидві DLL, публічний заголовок, документацію
+та приклад VBA без реєстрації в системі.
+
+```powershell
+cmake --build build/probe-Win32 --config Release --target g_case_office
+cmake --install build/probe-Win32 --config Release --prefix build/package-x86
+cmake --build build/probe-x64 --config Release --target g_case_office
+cmake --install build/probe-x64 --config Release --prefix build/package-x64
+```
+
+Приймання випуску включає активацію й виклики з Excel та Word обох
+розрядностей, одночасну реєстрацію, видалення однієї розрядності та
+перевірку Windows 7 SP1. Матриця запуску цього пакета ще відкрита.

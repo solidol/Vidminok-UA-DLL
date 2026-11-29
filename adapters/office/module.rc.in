@@ -1,0 +1,4 @@
+// Embed the type library and the ATL registry script.
+// Вбудовуємо бібліотеку типів і сценарій реєстрації ATL.
+1 TYPELIB "@G_CASE_OFFICE_TLB@"
+101 REGISTRY "@CMAKE_CURRENT_SOURCE_DIR@/adapters/office/declension.rgs"
