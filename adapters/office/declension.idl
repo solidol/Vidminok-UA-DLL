@@ -1,11 +1,11 @@
 import "oaidl.idl";
 import "ocidl.idl";
 
-// Keep the historical type identity, signatures and vtable order.
-// Зберігаємо історичні ідентифікатори, сигнатури й порядок методів.
+// GCase owns its COM identity and retains familiar method signatures.
+// GCase має власні COM-ідентифікатори та зберігає знайомі сигнатури методів.
 [
     object, dual, oleautomation,
-    uuid(A8E51E43-937F-414B-85DB-FC1BB7A38734)
+    uuid(A8335936-2D11-41DE-9560-FED033550B53)
 ]
 interface IDeclension : IDispatch {
     [id(201)] HRESULT GetFIOPadeg([in] BSTR cLastName, [in] BSTR cFirstName,
@@ -29,10 +29,10 @@ interface IDeclension : IDispatch {
     [id(211), propput] HRESULT DictionaryFileName([in] BSTR value);
 };
 
-[uuid(C789218C-37FF-4D22-B978-9B54C03A2D25), version(1.0)]
-library padeg_ua {
+[uuid(43D74FF4-3B90-4007-B735-C3ACAA526313), version(1.0)]
+library GCase {
     importlib("stdole2.tlb");
-    [uuid(B21B2752-8C41-41D8-A0DC-98A368D8296E)]
+    [uuid(0F919F8B-4854-4277-BBE7-FE5334A5911E)]
     coclass Declension {
         [default] interface IDeclension;
     };

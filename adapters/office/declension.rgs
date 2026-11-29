@@ -1,19 +1,19 @@
 HKCR
 {
-    NoRemove Padeg_ua.Declension = s 'GCase Declension'
+    NoRemove GCase.Declension = s 'GCase Declension'
     {
-        NoRemove CLSID = s '{B21B2752-8C41-41D8-A0DC-98A368D8296E}'
+        NoRemove CLSID = s '{0F919F8B-4854-4277-BBE7-FE5334A5911E}'
     }
     NoRemove CLSID
     {
-        ForceRemove {B21B2752-8C41-41D8-A0DC-98A368D8296E} = s 'GCase Declension'
+        ForceRemove {0F919F8B-4854-4277-BBE7-FE5334A5911E} = s 'GCase Declension'
         {
-            ProgID = s 'Padeg_ua.Declension'
+            ProgID = s 'GCase.Declension'
             InprocServer32 = s '%MODULE%'
             {
                 val ThreadingModel = s 'Apartment'
             }
-            TypeLib = s '{C789218C-37FF-4D22-B978-9B54C03A2D25}'
+            TypeLib = s '{43D74FF4-3B90-4007-B735-C3ACAA526313}'
             Version = s '1.0'
         }
     }

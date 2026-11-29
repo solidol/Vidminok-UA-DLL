@@ -5,10 +5,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $path = (Resolve-Path -LiteralPath $Adapter).Path
-$classId = '{B21B2752-8C41-41D8-A0DC-98A368D8296E}'
-$libraryId = '{C789218C-37FF-4D22-B978-9B54C03A2D25}'
-$interfaceId = '{A8E51E43-937F-414B-85DB-FC1BB7A38734}'
-$progId = 'Padeg_ua.Declension'
+$classId = '{0F919F8B-4854-4277-BBE7-FE5334A5911E}'
+$libraryId = '{43D74FF4-3B90-4007-B735-C3ACAA526313}'
+$interfaceId = '{A8335936-2D11-41DE-9560-FED033550B53}'
+$progId = 'GCase.Declension'
 $keys = @("CLSID\$classId", "TypeLib\$libraryId", "Interface\$interfaceId", $progId)
 $view = if ([Environment]::Is64BitProcess) { [Microsoft.Win32.RegistryView]::Registry64 }
         else { [Microsoft.Win32.RegistryView]::Registry32 }
@@ -58,7 +58,7 @@ End Function
 Public Function GCaseSmoke() As String
     Dim FullName As String, Expected As String
     Dim Last As String, First As String, Middle As String
-    Dim Engine As padeg_ua.IDeclension
+    Dim Engine As GCase.IDeclension
     FullName = U(&H428, &H435, &H432, &H447, &H435, &H43D, &H43A, &H43E) & " " & _
                U(&H41E, &H43B, &H435, &H43D, &H430) & " " & _
                U(&H406, &H432, &H430, &H43D, &H456, &H432, &H43D, &H430)
@@ -66,7 +66,7 @@ Public Function GCaseSmoke() As String
                U(&H41E, &H43B, &H435, &H43D, &H438) & " " & _
                U(&H406, &H432, &H430, &H43D, &H456, &H432, &H43D, &H438)
     If GCaseFullName(FullName, 2) <> Expected Then Err.Raise 513, , "Late-bound result"
-    Set Engine = New padeg_ua.Declension
+    Set Engine = New GCase.Declension
     If Engine.GetFIOPadegFS(FullName, vbNullString, 2) <> Expected Then Err.Raise 514, , "Early-bound result"
     Engine.SeparateFIO FullName, Last, First, Middle
     If Last & " " & First & " " & Middle <> FullName Then Err.Raise 515, , "SeparateFIO result"
