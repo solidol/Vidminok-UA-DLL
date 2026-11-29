@@ -305,3 +305,16 @@ extern "C" HRESULT WINAPI DllRegisterServer() {
 extern "C" HRESULT WINAPI DllUnregisterServer() {
     return officeModule.DllUnregisterServer();
 }
+
+// regsvr32 /n /i:user selects ATL's current-user class and type-library registration.
+// regsvr32 /n /i:user реєструє клас і бібліотеку типів ATL для поточного користувача.
+extern "C" HRESULT WINAPI DllInstall(BOOL install, LPCWSTR argument) {
+    if (!argument || CompareStringOrdinal(argument, -1, L"user", -1, TRUE) != CSTR_EQUAL) {
+        return E_INVALIDARG;
+    }
+    const auto status = ATL::AtlSetPerUserRegistration(true);
+    if (FAILED(status)) return status;
+    const auto result = install ? DllRegisterServer() : DllUnregisterServer();
+    ATL::AtlSetPerUserRegistration(false);
+    return result;
+}
