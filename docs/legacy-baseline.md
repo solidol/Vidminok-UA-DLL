@@ -1,7 +1,9 @@
 # Delphi compatibility baseline
 
-The historical implementation is in `legacy/delphi/`. The reference binary
-is `legacy/padeg_ua.dll`, an x86 PE (machine 0x014C) with SHA-256
+The [v0.1.2.51 archive](https://github.com/solidol/Vidminok-UA-DLL/tree/v0.1.2.51/legacy)
+contains the historical implementation by Oleksandr Tarasenkov in
+`legacy/delphi/` and the reference binary at `legacy/padeg_ua.dll`,
+an x86 PE (machine 0x014C) with SHA-256
 `DB426C140B4E7EBD3CEE7357FED840E16EAE21BA829260E9C75C2126AA5413D5`.
 The table below was read directly from its PE export directory.
 
@@ -51,7 +53,7 @@ below must be compared with the embedded type library before reuse.
 | IID | A8E51E43-937F-414B-85DB-FC1BB7A38734 |
 | CLSID | B21B2752-8C41-41D8-A0DC-98A368D8296E |
 
-Keep method order and DISPIDs from `legacy/delphi/padeg_ua.idl` when implementing
-the adapter. The historical `legacy/Readme.txt` identifies the original author and distribution
+The archived `legacy/delphi/padeg_ua.idl` records method order and DISPIDs.
+The archived `legacy/Readme.txt` identifies the original author and distribution
 terms. The present baseline covers static inspection only. Runtime reference
 outputs and COM activation remain pending.

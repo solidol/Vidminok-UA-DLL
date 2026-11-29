@@ -100,10 +100,9 @@ install(FILES examples/delphi-probe/GCaseDelphiProbe.dpr examples/delphi-probe/G
     DESTINATION examples/delphi-probe)
 install(FILES docs/office.md docs/dictionary.md docs/organization-and-ansi.md docs/windows-probe.md
     docs/native-client.md
-    docs/developer-api.md
+    docs/developer-api.md docs/legacy-baseline.md
     DESTINATION docs)
 install(FILES data/builtin_names.tsv DESTINATION data)
-install(FILES legacy/Readme.txt DESTINATION legacy)
 
 if(CMAKE_VS_PLATFORM_NAME STREQUAL "Win32")
     set(G_CASE_REGISTRAR_FALLBACK "if exist \"%SystemRoot%\\SysWOW64\\regsvr32.exe\" set \"G_CASE_REGSVR=%SystemRoot%\\SysWOW64\\regsvr32.exe\"")
