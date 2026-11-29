@@ -7,6 +7,7 @@
 із твердою основою. [Приклад виклику з Delphi](docs/windows-probe.md#відмінювання-імен).
 [Посади, підрозділи й ANSI-сумісність](docs/organization-and-ansi.md).
 [Адаптер Office, приклад VBA та пакування](docs/office.md).
+[Нативний приклад відмінювання на C](docs/native-client.md).
 
 ## Структура проєкту
 

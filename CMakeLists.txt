@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.27)
-project(GCase LANGUAGES CXX)
+project(GCase LANGUAGES C CXX)
 
 if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_VS_PLATFORM_NAME MATCHES "^(Win32|x64)$")
     message(FATAL_ERROR "Select an MSVC Visual Studio generator with -A Win32 or -A x64")
@@ -75,18 +75,26 @@ target_include_directories(g_case_probe_client PRIVATE include)
 target_compile_features(g_case_probe_client PRIVATE cxx_std_17)
 target_compile_options(g_case_probe_client PRIVATE /W4 /utf-8)
 
+add_executable(g_case_decline examples/decline-name/decline.c)
+target_compile_features(g_case_decline PRIVATE c_std_11)
+target_compile_options(g_case_decline PRIVATE /W4 /utf-8)
+target_include_directories(g_case_decline PRIVATE include)
+add_dependencies(g_case_decline g_case)
+
 # Use the static CRT for this probe. OS compatibility still requires runtime verification.
 # Для прототипу використовується статична CRT. Сумісність з ОС слід перевірити запуском.
-set_property(TARGET g_case g_case_office g_case_probe g_case_probe_client PROPERTY
+set_property(TARGET g_case g_case_office g_case_probe g_case_probe_client g_case_decline PROPERTY
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-install(TARGETS g_case g_case_office RUNTIME DESTINATION bin)
+install(TARGETS g_case g_case_office g_case_decline RUNTIME DESTINATION bin)
 install(FILES include/g_case/api.h DESTINATION include/g_case)
 install(FILES examples/office/GCaseExample.bas DESTINATION examples/office)
 install(FILES examples/abi-probe/probe_client.cpp DESTINATION examples/abi-probe)
+install(FILES examples/decline-name/decline.c DESTINATION examples/decline-name)
 install(FILES examples/delphi-probe/GCaseDelphiProbe.dpr examples/delphi-probe/GCaseDelphiProbe.dproj
     DESTINATION examples/delphi-probe)
 install(FILES docs/office.md docs/dictionary.md docs/organization-and-ansi.md docs/windows-probe.md
+    docs/native-client.md
     DESTINATION docs)
 install(FILES data/builtin_names.tsv DESTINATION data)
 install(FILES legacy/Readme.txt DESTINATION legacy)

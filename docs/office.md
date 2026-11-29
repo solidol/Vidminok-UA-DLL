@@ -57,15 +57,15 @@ Debug.Print Engine.GetFIOPadegFS(FullName, vbNullString, 2)
 
 ## Пакування
 
-Побудуйте ціль `g_case_office` в окремих каталогах Win32 і x64
+Побудуйте цілі `g_case_office` та `g_case_decline` в каталогах Win32 і x64
 через Visual Studio 2022 з компонентами C++ ATL та Windows SDK.
 Інсталяційний крок копіює обидві DLL, публічний заголовок, документацію
 та приклад VBA без реєстрації в системі.
 
 ```powershell
-cmake --build build/probe-Win32 --config Release --target g_case_office
+cmake --build build/probe-Win32 --config Release --target g_case_office g_case_decline
 cmake --install build/probe-Win32 --config Release --prefix build/package-x86
-cmake --build build/probe-x64 --config Release --target g_case_office
+cmake --build build/probe-x64 --config Release --target g_case_office g_case_decline
 cmake --install build/probe-x64 --config Release --prefix build/package-x64
 ```
 
