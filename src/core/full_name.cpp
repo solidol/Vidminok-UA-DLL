@@ -37,6 +37,10 @@ bool endsWith(const std::wstring &name, std::wstring_view suffix) {
             == CSTR_EQUAL;
 }
 
+bool sameName(const std::wstring &name, const wchar_t *example) {
+    return CompareStringOrdinal(name.c_str(), -1, example, -1, TRUE) == CSTR_EQUAL;
+}
+
 struct Ending {
     const wchar_t *lower;
     const wchar_t *upper;
@@ -59,6 +63,27 @@ constexpr Ending hardMaleNoun[] = {
     {L"ом", L"ОМ"}, {L"ові", L"ОВІ"}, {L"у", L"У"},
 };
 
+// Ukrainian Orthography (2026), section 142(1), section 74 and section 146(5).
+// The lexical examples group stems with the same alternation, including in compounds.
+// Український правопис (2026), § 142, ч. 1, § 74 та § 146, ч. 5.
+// Словникові зразки групують основи з однаковим чергуванням, зокрема в складних прізвищах.
+constexpr Ending hardFirstDeclension[] = {
+    {L"и", L"И"}, {L"і", L"І"}, {L"у", L"У"},
+    {L"ою", L"ОЮ"}, {L"і", L"І"}, {L"о", L"О"},
+};
+constexpr Ending softFirstDeclension[] = {
+    {L"і", L"І"}, {L"і", L"І"}, {L"ю", L"Ю"},
+    {L"ею", L"ЕЮ"}, {L"і", L"І"}, {L"е", L"Е"},
+};
+constexpr Ending kAlternation[] = {
+    {L"ки", L"КИ"}, {L"ці", L"ЦІ"}, {L"ку", L"КУ"},
+    {L"кою", L"КОЮ"}, {L"ці", L"ЦІ"}, {L"ко", L"КО"},
+};
+constexpr Ending hAlternation[] = {
+    {L"ги", L"ГИ"}, {L"зі", L"ЗІ"}, {L"гу", L"ГУ"},
+    {L"гою", L"ГОЮ"}, {L"зі", L"ЗІ"}, {L"го", L"ГО"},
+};
+
 bool isUpperUkrainian(wchar_t letter) {
     return (letter >= L'А' && letter <= L'Я') ||
         std::wstring_view(L"ҐЄІЇ").find(letter) != std::wstring_view::npos;
@@ -69,14 +94,12 @@ bool isUkrainianLetter(wchar_t letter) {
         std::wstring_view(L"ґєії").find(letter) != std::wstring_view::npos;
 }
 
-}
-
-GCaseStatus declineSurname(const std::wstring &name, int32_t sex, int32_t grammaticalCase,
+GCaseStatus declineSingleSurname(const std::wstring &name, int32_t sex, int32_t grammaticalCase,
     std::wstring &result) {
     if (name.empty()) {
         return G_CASE_UNSUPPORTED_NAME;
     }
-    if (grammaticalCase == G_CASE_NOMINATIVE || isLegacyIndeclinable(name)) {
+    if (isLegacyIndeclinable(name)) {
         result = name;
         return G_CASE_OK;
     }
@@ -90,7 +113,19 @@ GCaseStatus declineSurname(const std::wstring &name, int32_t sex, int32_t gramma
     const bool upper = isUpperUkrainian(last);
     const Ending *endings = nullptr;
     size_t trim = 0;
-    if (sex == G_CASE_SEX_MALE && (endsWith(name, L"ський") ||
+    if (sameName(name, L"Майборода") || sameName(name, L"Хмара")) {
+        endings = hardFirstDeclension;
+        trim = 1;
+    } else if (sameName(name, L"Гмиря")) {
+        endings = softFirstDeclension;
+        trim = 1;
+    } else if (sameName(name, L"Квітка") || sameName(name, L"Панібудьласка")) {
+        endings = kAlternation;
+        trim = 2;
+    } else if (sameName(name, L"Мамалига")) {
+        endings = hAlternation;
+        trim = 2;
+    } else if (sex == G_CASE_SEX_MALE && (endsWith(name, L"ський") ||
             endsWith(name, L"цький") || endsWith(name, L"зький"))) {
         endings = maleAdjective;
         trim = 2;
@@ -116,6 +151,49 @@ GCaseStatus declineSurname(const std::wstring &name, int32_t sex, int32_t gramma
     const auto &ending = endings[grammaticalCase - G_CASE_GENITIVE];
     result = name.substr(0, name.size() - trim);
     result += upper ? ending.upper : ending.lower;
+    return G_CASE_OK;
+}
+
+}
+
+GCaseStatus declineSurname(const std::wstring &name, int32_t sex, int32_t grammaticalCase,
+    std::wstring &result) {
+    if (grammaticalCase == G_CASE_NOMINATIVE) {
+        result = name;
+        return G_CASE_OK;
+    }
+    const auto firstHyphen = name.find(L'-');
+    if (firstHyphen == name.npos) {
+        return declineSingleSurname(name, sex, grammaticalCase, result);
+    }
+    if (isLegacyIndeclinable(name)) {
+        result = name;
+        return G_CASE_OK;
+    }
+
+    // Decline each known component. The exact examples below have a fixed first part.
+    // Відмінюємо кожен відомий компонент. У наведених зразках перша частина незмінна.
+    const bool fixedFirst = sameName(name, L"Кос-Анатольський") ||
+        sameName(name, L"Драй-Хмара");
+    std::wstring combined;
+    for (size_t start = 0;;) {
+        const auto end = name.find(L'-', start);
+        const auto component = name.substr(start, end == name.npos ? end : end - start);
+        if (component.empty()) return G_CASE_UNSUPPORTED_NAME;
+        std::wstring declined;
+        if ((start == 0 && fixedFirst) ||
+                (end != name.npos && isLegacyFixedBeforeHyphen(component))) {
+            declined = component;
+        } else {
+            const auto status = declineSingleSurname(component, sex, grammaticalCase, declined);
+            if (status != G_CASE_OK) return status;
+        }
+        combined += declined;
+        if (end == name.npos) break;
+        combined += L'-';
+        start = end + 1;
+    }
+    result.swap(combined);
     return G_CASE_OK;
 }
 

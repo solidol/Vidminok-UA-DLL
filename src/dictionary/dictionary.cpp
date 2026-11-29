@@ -43,6 +43,7 @@ struct WordLess {
 struct ExternalDictionary {
     Dictionary names;
     std::set<std::wstring, WordLess> indeclinable;
+    std::set<std::wstring, WordLess> fixedBeforeHyphen;
 };
 
 struct DictionaryState {
@@ -146,8 +147,9 @@ const Dictionary &builtinDictionary() {
 }
 
 // The Delphi file contains rule flags rather than full paradigms. Import the
-// indeclinable section and leave other sections to their future rule ports.
-// Файл Delphi містить ознаки правил. Імпортуємо секцію невідмінюваних слів.
+// indeclinable and fixed-before-hyphen sections. Other flags need rule ports.
+// Файл Delphi містить ознаки правил. Імпортуємо невідмінювані слова
+// та компоненти, що залишаються незмінними перед дефісом.
 // Інші секції потребують перенесення відповідних правил.
 bool parseLegacyDictionary(std::string_view bytes, ExternalDictionary &result) {
     if (bytes.empty()) return true;
@@ -163,7 +165,7 @@ bool parseLegacyDictionary(std::string_view bytes, ExternalDictionary &result) {
     if (!MultiByteToWideChar(codePage, flags, bytes.data(), byteCount, text.data(), length) ||
         text.find(L'\0') != text.npos) return false;
     std::wstring_view remaining(text);
-    bool inSection = false;
+    std::set<std::wstring, WordLess> *section = nullptr;
     bool sawSection = false;
     while (!remaining.empty()) {
         const auto newline = remaining.find(L'\n');
@@ -176,9 +178,11 @@ bool parseLegacyDictionary(std::string_view bytes, ExternalDictionary &result) {
         if (line.front() == L'[') {
             if (line.size() < 3 || line.back() != L']') return false;
             sawSection = true;
-            inSection = line == L"[НеСклоняется]";
-        } else if (inSection) {
-            result.indeclinable.emplace(line);
+            section = nullptr;
+            if (line == L"[НеСклоняется]") section = &result.indeclinable;
+            if (line == L"[НеСклоняетсяПередДефисом]") section = &result.fixedBeforeHyphen;
+        } else if (section) {
+            section->emplace(line);
         }
     }
     return sawSection;
@@ -279,6 +283,13 @@ bool isLegacyIndeclinable(const std::wstring &name) {
     const std::lock_guard<std::mutex> lock(current.mutex);
     ensureLoaded(current);
     return current.external.indeclinable.find(name) != current.external.indeclinable.end();
+}
+
+bool isLegacyFixedBeforeHyphen(const std::wstring &name) {
+    auto &current = state();
+    const std::lock_guard<std::mutex> lock(current.mutex);
+    ensureLoaded(current);
+    return current.external.fixedBeforeHyphen.find(name) != current.external.fixedBeforeHyphen.end();
 }
 
 GCaseStatus reloadDictionary(const std::wstring *absolutePath) {

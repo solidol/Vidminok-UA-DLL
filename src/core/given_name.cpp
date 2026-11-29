@@ -35,6 +35,18 @@ constexpr Ending lesiaEndings[] = {
     {L"", L""}, {L"я", L"Я"}, {L"і", L"І"}, {L"і", L"І"},
     {L"ю", L"Ю"}, {L"ею", L"ЕЮ"}, {L"і", L"І"}, {L"ю", L"Ю"},
 };
+// The Motria and Illia patterns use -e in the vocative (§ 143(2)).
+// Для Мотрі й Іллі кличний має -е (§ 143, ч. 2).
+constexpr Ending motriaEndings[] = {
+    {L"", L""}, {L"я", L"Я"}, {L"і", L"І"}, {L"і", L"І"},
+    {L"ю", L"Ю"}, {L"ею", L"ЕЮ"}, {L"і", L"І"}, {L"е", L"Е"},
+};
+// Ukrainian Orthography (2026), section 143(3), the Serhii example.
+// Український правопис (2026), § 143, ч. 3, зразок імені Сергій.
+constexpr Ending serhiiEndings[] = {
+    {L"", L""}, {L"й", L"Й"}, {L"я", L"Я"}, {L"єві", L"ЄВІ"},
+    {L"я", L"Я"}, {L"єм", L"ЄМ"}, {L"єві", L"ЄВІ"}, {L"ю", L"Ю"},
+};
 
 // Ukrainian Orthography (2026), section 68(2)(3). For dative and locative,
 // use the first listed normative ending so the API returns one stable form.
@@ -85,17 +97,28 @@ struct NameEntry {
 constexpr NameEntry names[] = {
     {L"Олена", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
     {L"Анна", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
+    {L"Ганна", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
     {L"Інна", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
+    {L"Світлана", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
+    {L"Христина", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
     {L"Тетяна", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
     {L"Оксана", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
     {L"Микола", G_CASE_SEX_MALE, hardStemEndings, L'А'},
     {L"Марія", G_CASE_SEX_FEMALE, mariiaEndings, L'Я'},
+    {L"Соломія", G_CASE_SEX_FEMALE, mariiaEndings, L'Я'},
+    {L"Юлія", G_CASE_SEX_FEMALE, mariiaEndings, L'Я'},
     {L"Леся", G_CASE_SEX_FEMALE, lesiaEndings, L'Я'},
+    {L"Наталя", G_CASE_SEX_FEMALE, lesiaEndings, L'Я'},
+    {L"Мотря", G_CASE_SEX_FEMALE, motriaEndings, L'Я'},
+    {L"Ілля", G_CASE_SEX_MALE, motriaEndings, L'Я'},
     {L"Євген", G_CASE_SEX_MALE, yevhenEndings, L'Н'},
     {L"Олесь", G_CASE_SEX_MALE, olesEndings, L'Ь'},
     {L"Лукаш", G_CASE_SEX_MALE, lukashEndings, L'Ш'},
     {L"Дмитро", G_CASE_SEX_MALE, dmytroEndings, L'О'},
     {L"Петро", G_CASE_SEX_MALE, dmytroEndings, L'О'},
+    {L"Сергій", G_CASE_SEX_MALE, serhiiEndings, L'Й'},
+    {L"Віталій", G_CASE_SEX_MALE, serhiiEndings, L'Й'},
+    {L"Ярослав", G_CASE_SEX_MALE, yevhenEndings, L'В'},
 };
 
 bool hasSuffix(const std::wstring &name, const wchar_t *suffix, size_t length) {

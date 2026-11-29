@@ -10,6 +10,7 @@ namespace g_case {
 bool findDictionaryForm(const std::wstring &name, int32_t sex, int32_t grammaticalCase,
     std::wstring &result);
 bool isLegacyIndeclinable(const std::wstring &name);
+bool isLegacyFixedBeforeHyphen(const std::wstring &name);
 std::wstring dictionaryPath();
 
 // A null path selects the default file beside the main DLL.
