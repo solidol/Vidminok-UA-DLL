@@ -1,6 +1,7 @@
 #include <g_case/api.h>
 #include "core/full_name.h"
 #include "core/given_name.h"
+#include "core/name_text.h"
 #include "core/organization.h"
 #include "dictionary/dictionary.h"
 
@@ -37,7 +38,7 @@ bool readUtf16(const GCaseCodeUnit *input, std::wstring &text) {
 GCaseStatus declineText(
     const GCaseCodeUnit *name, int32_t sex, int32_t grammaticalCase,
     GCaseCodeUnit *output, uint32_t capacityUnits, uint32_t *requiredUnits,
-    decltype(g_case::declineGivenName) *decline, bool allowAuto) {
+    decltype(g_case::declineGivenName) *decline, bool allowAuto, bool normalizeName = true) {
     if (!requiredUnits) {
         return G_CASE_INVALID_ARGUMENT;
     }
@@ -58,6 +59,7 @@ GCaseStatus declineText(
         if (!readUtf16(name, input)) {
             return G_CASE_INVALID_UTF16;
         }
+        if (normalizeName) g_case::normalizeNameApostrophes(input);
         std::wstring result;
         const auto status = decline(input, sex, grammaticalCase, result);
         if (status != G_CASE_OK) {
@@ -171,5 +173,5 @@ GCaseStatus G_CASE_CALL GCaseDeclineOrganizationW(
     const GCaseCodeUnit *text, int32_t kind, int32_t grammaticalCase,
     GCaseCodeUnit *output, uint32_t capacityUnits, uint32_t *requiredUnits) {
     return declineText(text, kind, grammaticalCase, output, capacityUnits, requiredUnits,
-        g_case::declineOrganization, false);
+        g_case::declineOrganization, false, false);
 }

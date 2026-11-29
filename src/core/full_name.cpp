@@ -54,6 +54,10 @@ constexpr Ending maleAdjective[] = {
     {L"ого", L"ОГО"}, {L"ому", L"ОМУ"}, {L"ого", L"ОГО"},
     {L"им", L"ИМ"}, {L"ому", L"ОМУ"}, {L"ий", L"ИЙ"},
 };
+constexpr Ending softMaleAdjective[] = {
+    {L"ього", L"ЬОГО"}, {L"ьому", L"ЬОМУ"}, {L"ього", L"ЬОГО"},
+    {L"ім", L"ІМ"}, {L"ьому", L"ЬОМУ"}, {L"ій", L"ІЙ"},
+};
 constexpr Ending femaleAdjective[] = {
     {L"ої", L"ОЇ"}, {L"ій", L"ІЙ"}, {L"у", L"У"},
     {L"ою", L"ОЮ"}, {L"ій", L"ІЙ"}, {L"а", L"А"},
@@ -61,6 +65,26 @@ constexpr Ending femaleAdjective[] = {
 constexpr Ending hardMaleNoun[] = {
     {L"а", L"А"}, {L"ові", L"ОВІ"}, {L"а", L"А"},
     {L"ом", L"ОМ"}, {L"ові", L"ОВІ"}, {L"у", L"У"},
+};
+constexpr Ending hardMaleName[] = {
+    {L"а", L"А"}, {L"ові", L"ОВІ"}, {L"а", L"А"},
+    {L"ом", L"ОМ"}, {L"ові", L"ОВІ"}, {L"е", L"Е"},
+};
+constexpr Ending possessiveMale[] = {
+    {L"а", L"А"}, {L"у", L"У"}, {L"а", L"А"},
+    {L"им", L"ИМ"}, {L"і", L"І"}, {L"е", L"Е"},
+};
+constexpr Ending softMaleYod[] = {
+    {L"я", L"Я"}, {L"єві", L"ЄВІ"}, {L"я", L"Я"},
+    {L"єм", L"ЄМ"}, {L"єві", L"ЄВІ"}, {L"ю", L"Ю"},
+};
+constexpr Ending softMaleEtsAlternation[] = {
+    {L"ця", L"ЦЯ"}, {L"цеві", L"ЦЕВІ"}, {L"ця", L"ЦЯ"},
+    {L"цем", L"ЦЕМ"}, {L"цеві", L"ЦЕВІ"}, {L"че", L"ЧЕ"},
+};
+constexpr Ending hardMaleOkAlternation[] = {
+    {L"ка", L"КА"}, {L"кові", L"КОВІ"}, {L"ка", L"КА"},
+    {L"ком", L"КОМ"}, {L"кові", L"КОВІ"}, {L"ку", L"КУ"},
 };
 
 // Ukrainian Orthography (2026), section 142(1), section 74 and section 146(5).
@@ -104,7 +128,7 @@ GCaseStatus declineSingleSurname(const std::wstring &name, int32_t sex, int32_t 
         return G_CASE_OK;
     }
     for (const auto letter : name) {
-        if (!isUkrainianLetter(letter) && letter != L'\'' && letter != L'’') {
+        if (!isUkrainianLetter(letter) && letter != L'\'' && letter != L'’' && letter != L'ʼ') {
             return G_CASE_UNSUPPORTED_NAME;
         }
     }
@@ -113,7 +137,7 @@ GCaseStatus declineSingleSurname(const std::wstring &name, int32_t sex, int32_t 
     const bool upper = isUpperUkrainian(last);
     const Ending *endings = nullptr;
     size_t trim = 0;
-    if (sameName(name, L"Майборода") || sameName(name, L"Хмара")) {
+    if (sameName(name, L"Майборода") || sameName(name, L"Хмара") || sameName(name, L"Сачава")) {
         endings = hardFirstDeclension;
         trim = 1;
     } else if (sameName(name, L"Гмиря")) {
@@ -130,7 +154,10 @@ GCaseStatus declineSingleSurname(const std::wstring &name, int32_t sex, int32_t 
         endings = maleAdjective;
         trim = 2;
     } else if (sex == G_CASE_SEX_FEMALE && (endsWith(name, L"ська") ||
-            endsWith(name, L"цька") || endsWith(name, L"зька") || endsWith(name, L"ишина"))) {
+            endsWith(name, L"цька") || endsWith(name, L"зька") || endsWith(name, L"ова") ||
+            endsWith(name, L"єва") || endsWith(name, L"ева") || endsWith(name, L"іна") ||
+            endsWith(name, L"ишина") || sameName(name, L"Вербяна") ||
+            sameName(name, L"Крива") || sameName(name, L"Присяжна"))) {
         endings = femaleAdjective;
         trim = 1;
     } else if (sex == G_CASE_SEX_FEMALE &&
@@ -138,12 +165,36 @@ GCaseStatus declineSingleSurname(const std::wstring &name, int32_t sex, int32_t 
                 .find(last) != std::wstring_view::npos) {
         result = name;
         return G_CASE_OK;
-    } else if (sex == G_CASE_SEX_MALE && endsWith(name, L"енко")) {
+    } else if (sex == G_CASE_SEX_MALE && endsWith(name, L"ко")) {
         endings = hardMaleNoun;
         trim = 1;
     } else if (sex == G_CASE_SEX_MALE &&
-            (endsWith(name, L"ук") || endsWith(name, L"юк") || endsWith(name, L"ник"))) {
+            (endsWith(name, L"ук") || endsWith(name, L"юк") || endsWith(name, L"ник") ||
+             endsWith(name, L"ик") || endsWith(name, L"няк"))) {
         endings = hardMaleNoun;
+    } else if (sex == G_CASE_SEX_MALE && sameName(name, L"Батожок")) {
+        // The unstressed vowel drops before case endings, as in the Motok pattern.
+        // Ненаголошений голосний випадає перед закінченнями за зразком Моток.
+        endings = hardMaleOkAlternation;
+        trim = 2;
+    } else if (sex == G_CASE_SEX_MALE && (endsWith(name, L"ов") ||
+            endsWith(name, L"ев") || endsWith(name, L"єв"))) {
+        endings = possessiveMale;
+    } else if (sex == G_CASE_SEX_MALE && sameName(name, L"Синій")) {
+        // Ukrainian Orthography (2026), § 103 and § 142(2), soft adjective.
+        // Український правопис (2026), § 103 і § 142, ч. 2, м’яка група прикметників.
+        endings = softMaleAdjective;
+        trim = 2;
+    } else if (sex == G_CASE_SEX_MALE && (endsWith(name, L"ай") || sameName(name, L"Остафій"))) {
+        endings = softMaleYod;
+        trim = 1;
+    } else if (sex == G_CASE_SEX_MALE && sameName(name, L"Запорожець")) {
+        endings = softMaleEtsAlternation;
+        trim = 3;
+    } else if (sex == G_CASE_SEX_MALE && (sameName(name, L"Лиман") ||
+            sameName(name, L"Скакун") || sameName(name, L"Чабан") ||
+            sameName(name, L"Чихун") || sameName(name, L"Шаповал"))) {
+        endings = hardMaleName;
     }
     if (!endings) {
         return G_CASE_UNSUPPORTED_NAME;
