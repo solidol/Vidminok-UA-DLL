@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.27)
-project(GCase VERSION 0.1.2.51 LANGUAGES C CXX)
+project(GCase VERSION 0.2.3.52 LANGUAGES C CXX)
 
 if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_VS_PLATFORM_NAME MATCHES "^(Win32|x64)$")
     message(FATAL_ERROR "Select an MSVC Visual Studio generator with -A Win32 or -A x64")
@@ -26,10 +26,10 @@ configure_file(src/dictionary/builtin.rc.in "${CMAKE_CURRENT_BINARY_DIR}/g_case_
 
 add_library(g_case SHARED src/api.cpp src/core/given_name.cpp
     src/core/full_name.cpp src/core/organization.cpp
-    src/dictionary/dictionary.cpp "${CMAKE_CURRENT_BINARY_DIR}/g_case_builtin.rc"
+    src/dictionary/dictionary.cpp src/legacy/ansi.cpp "${CMAKE_CURRENT_BINARY_DIR}/g_case_builtin.rc"
     "${CMAKE_CURRENT_BINARY_DIR}/g_case_version.rc")
 if(CMAKE_VS_PLATFORM_NAME STREQUAL "Win32")
-    target_sources(g_case PRIVATE src/exports_x86.def src/legacy/ansi.cpp)
+    target_sources(g_case PRIVATE src/exports_x86.def)
 else()
     target_sources(g_case PRIVATE src/exports_x64.def)
 endif()
@@ -37,6 +37,14 @@ target_include_directories(g_case PRIVATE include)
 target_compile_features(g_case PRIVATE cxx_std_17)
 target_compile_options(g_case PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:/W4;/utf-8;/EHsc>")
 target_compile_definitions(g_case PRIVATE _WIN32_WINNT=0x0601)
+
+# A forwarder-only DLL shares GCase's implementation and dictionary state.
+# DLL з перенаправленням використовує спільні реалізацію та стан словника GCase.
+add_library(padeg_ua SHARED src/legacy/forwarder_anchor.c
+    "${CMAKE_CURRENT_BINARY_DIR}/g_case_version.rc")
+set_target_properties(padeg_ua PROPERTIES LINKER_LANGUAGE C RUNTIME_OUTPUT_NAME padeg_ua)
+target_link_options(padeg_ua PRIVATE /NOENTRY)
+add_dependencies(padeg_ua g_case)
 
 cmake_host_system_information(RESULT G_CASE_SDK_ROOT QUERY WINDOWS_REGISTRY
     "HKLM/SOFTWARE/Microsoft/Windows Kits/Installed Roots" VALUE KitsRoot10 VIEW 32)
@@ -89,7 +97,7 @@ add_dependencies(g_case_decline g_case)
 set_property(TARGET g_case g_case_office g_case_probe g_case_probe_client g_case_decline PROPERTY
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-install(TARGETS g_case g_case_office g_case_decline RUNTIME DESTINATION bin)
+install(TARGETS g_case g_case_office g_case_decline padeg_ua RUNTIME DESTINATION bin)
 install(FILES include/g_case/api.h include/g_case/api.hpp DESTINATION include/g_case)
 install(DIRECTORY bindings/ DESTINATION bindings)
 install(FILES README.md DESTINATION .)
@@ -102,7 +110,7 @@ install(FILES docs/office.md docs/dictionary.md docs/organization-and-ansi.md do
     docs/native-client.md
     docs/developer-api.md docs/legacy-baseline.md
     DESTINATION docs)
-install(FILES data/builtin_names.tsv DESTINATION data)
+install(FILES data/builtin_names.tsv data/exceptions.example.tsv DESTINATION data)
 
 if(CMAKE_VS_PLATFORM_NAME STREQUAL "Win32")
     set(G_CASE_REGISTRAR_FALLBACK "if exist \"%SystemRoot%\\SysWOW64\\regsvr32.exe\" set \"G_CASE_REGSVR=%SystemRoot%\\SysWOW64\\regsvr32.exe\"")

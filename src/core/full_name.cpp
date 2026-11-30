@@ -123,8 +123,7 @@ GCaseStatus declineSingleSurname(const std::wstring &name, int32_t sex, int32_t 
     if (name.empty()) {
         return G_CASE_UNSUPPORTED_NAME;
     }
-    if (isLegacyIndeclinable(name)) {
-        result = name;
+    if (findDictionaryForm(DictionaryKind::surname, name, sex, grammaticalCase, result)) {
         return G_CASE_OK;
     }
     for (const auto letter : name) {
@@ -217,8 +216,7 @@ GCaseStatus declineSurname(const std::wstring &name, int32_t sex, int32_t gramma
     if (firstHyphen == name.npos) {
         return declineSingleSurname(name, sex, grammaticalCase, result);
     }
-    if (isLegacyIndeclinable(name)) {
-        result = name;
+    if (findDictionaryForm(DictionaryKind::surname, name, sex, grammaticalCase, result)) {
         return G_CASE_OK;
     }
 

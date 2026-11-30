@@ -7,9 +7,10 @@ namespace g_case {
 
 // Look up an entire paradigm before applying algorithmic rules.
 // Шукає повну парадигму перед застосуванням алгоритмічних правил.
-bool findDictionaryForm(const std::wstring &name, int32_t sex, int32_t grammaticalCase,
+enum class DictionaryKind { given, surname, patronymic, position, unit, count };
+
+bool findDictionaryForm(DictionaryKind kind, const std::wstring &name, int32_t sex, int32_t grammaticalCase,
     std::wstring &result);
-bool isLegacyIndeclinable(const std::wstring &name);
 bool isLegacyFixedBeforeHyphen(const std::wstring &name);
 std::wstring dictionaryPath();
 

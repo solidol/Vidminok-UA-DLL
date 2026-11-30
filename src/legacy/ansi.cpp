@@ -29,7 +29,7 @@ struct NameParts {
     int32_t givenLength;
     int32_t patronymicLength;
 };
-static_assert(sizeof(NameParts) == 24);
+static_assert(sizeof(NameParts) == (sizeof(void *) == 4 ? 24 : 40));
 
 std::wstring decode(const char *input) {
     if (!input || !*input) return {};

@@ -89,8 +89,12 @@ const wchar_t *const *modifierEndings(const Paradigm &head) {
 
 GCaseStatus declineOrganization(const std::wstring &text, int32_t kind,
     int32_t grammaticalCase, std::wstring &result) {
-    if (grammaticalCase == G_CASE_NOMINATIVE || isLegacyIndeclinable(text)) {
+    if (grammaticalCase == G_CASE_NOMINATIVE) {
         result = text;
+        return G_CASE_OK;
+    }
+    const auto category = kind == G_CASE_ORGANIZATION_POSITION ? DictionaryKind::position : DictionaryKind::unit;
+    if (findDictionaryForm(category, text, G_CASE_SEX_AUTO, grammaticalCase, result)) {
         return G_CASE_OK;
     }
     constexpr auto separators = L" \t";
