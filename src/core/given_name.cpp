@@ -100,7 +100,11 @@ const Ending *regularEndings(const std::wstring &name, int32_t sex) {
     if (sex != G_CASE_SEX_MALE) return nullptr;
     if (last == L'й' && previous == L'і') return serhiiEndings;
     if (last == L'о' && (previous == L'л' || previous == L'р')) return dmytroEndings;
-    if (std::wstring_view(L"вмнрс").find(last) != std::wstring_view::npos) return hardConsonantEndings;
+    // Final consonants after -i- may require lexical vowel alternation (§ 143(3), note 1).
+    // Кінцевий приголосний після -і- може потребувати словникового чергування (§ 143, ч. 3, прим. 1).
+    if (previous != L'і' && std::wstring_view(L"вмнрс").find(last) != std::wstring_view::npos) {
+        return hardConsonantEndings;
+    }
     return nullptr;
 }
 
