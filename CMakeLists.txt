@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.27)
-project(GCase VERSION 0.2.4.53 LANGUAGES C CXX)
+project(GCase VERSION 0.2.4.54 LANGUAGES C CXX)
 
 if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_VS_PLATFORM_NAME MATCHES "^(Win32|x64)$")
     message(FATAL_ERROR "Select an MSVC Visual Studio generator with -A Win32 or -A x64")
@@ -91,6 +91,16 @@ target_compile_features(g_case_decline PRIVATE c_std_11)
 target_compile_options(g_case_decline PRIVATE /W4 /utf-8)
 target_include_directories(g_case_decline PRIVATE include)
 add_dependencies(g_case_decline g_case)
+
+# Keep the default dictionary alongside the DLL in local build configurations.
+# Копіюємо типовий словник поруч із DLL у локальних конфігураціях збірки.
+add_custom_target(g_case_runtime_dictionary ALL
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:g_case>/data"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/data/extended_names.tsv"
+        "$<TARGET_FILE_DIR:g_case>/data/exceptions.txt"
+    DEPENDS g_case
+    VERBATIM)
 
 # Use the static CRT for this probe. OS compatibility still requires runtime verification.
 # Для прототипу використовується статична CRT. Сумісність з ОС слід перевірити запуском.
