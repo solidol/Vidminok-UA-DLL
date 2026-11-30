@@ -121,6 +121,8 @@ UTF-8 парадигми імен та історичні ознаки чита�
 [Український правопис 2026, § 142, ч. 1–3, прим. 2–3](https://mon.gov.ua/static-objects/mon/sites/1/zagalna%20serednya/Pravopys.2019/ukrayinskii-pravopis-oficiine-vidannia-2026.pdf#page=141)
 [Кличний відмінок, § 87](https://mon.gov.ua/static-objects/mon/sites/1/zagalna%20serednya/Pravopys.2019/ukrayinskii-pravopis-oficiine-vidannia-2026.pdf#page=105)
 
+Парадигми конкретних прізвищ зберігаються у `data/builtin_names.tsv`.
+Їх можна замінити зовнішнім записом із тим самим ключем.
 У прізвищі з дефісом відмінюються всі підтримувані компоненти.
 Зразки **Кос-Анатольський** і **Драй-Хмара** зберігають перший
 компонент. Для інших незмінних компонентів можна використати
