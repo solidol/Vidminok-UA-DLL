@@ -7,7 +7,6 @@ $version = [regex]::Match(
     'project\(GCase VERSION ([\d.]+)').Groups[1].Value
 if (!$version) { throw 'GCase version is missing' }
 $output = Join-Path $root "build/release/$version"
-$dictionary = Join-Path $root 'data/extended_names.tsv'
 
 function Invoke-CMake {
     & $CMake @args
@@ -24,8 +23,12 @@ foreach ($architecture in 'x86', 'x64') {
 
     # Verify the deployed dictionary before archiving the runtime.
     # Перевіряємо встановлений словник перед пакуванням бібліотек.
-    if ((Get-FileHash (Join-Path $install 'bin/data/exceptions.txt')).Hash -ne
-        (Get-FileHash $dictionary).Hash) { throw "Dictionary mismatch for $architecture" }
+    foreach ($name in 'given_names.tsv', 'surnames.tsv') {
+        if ((Get-FileHash (Join-Path $install "bin/data/$name")).Hash -ne
+            (Get-FileHash (Join-Path $root "data/$name")).Hash) {
+            throw "Dictionary mismatch for $architecture ($name)"
+        }
+    }
     Push-Location $install
     try {
         Invoke-CMake -E tar cf "../GCase-$version-$architecture.zip" --format=zip README.md bin bindings data docs examples include

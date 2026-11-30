@@ -1,6 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$source = Join-Path $root 'data/extended_names.tsv'
+$sources = 'given_names.tsv', 'surnames.tsv' | ForEach-Object {
+    Join-Path $root "data/$_"
+}
 
 # Update local examples where a runtime DLL has already been deployed.
 # Оновлюємо локальні зразки, до яких уже скопійовано DLL.
@@ -8,5 +10,5 @@ Get-ChildItem -LiteralPath (Join-Path $root 'examples') -Recurse -File -Filter '
     ForEach-Object {
         $destination = Join-Path $_.DirectoryName 'data'
         New-Item -Path $destination -ItemType Directory -Force | Out-Null
-        Copy-Item -LiteralPath $source -Destination (Join-Path $destination 'exceptions.txt') -Force
+        Copy-Item -LiteralPath $sources -Destination $destination -Force
     }

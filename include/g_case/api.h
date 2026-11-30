@@ -181,14 +181,16 @@ GCaseStatus G_CASE_CALL GCaseDeclineOrganizationW(
 
 /*
  * Reload exceptions from an absolute UTF-16 filename. NULL selects
- * data\exceptions.txt relative to the main DLL. Missing default data is
+ * data/given_names.tsv and data/surnames.tsv relative to the main DLL,
+ * falling back to data/exceptions.txt if both are absent. Missing default data is
  * acceptable when no external exceptions are active. A failed load leaves
  * the previous snapshot active. A successful load publishes the validated
  * snapshot to subsequent calls. Dictionary errors use the statuses above.
  *
  * Перезавантажує винятки за абсолютним шляхом у UTF-16. NULL вибирає
- * data\exceptions.txt відносно каталогу основної DLL. Відсутність
- * типового файла припустима, коли зовнішні винятки не діють. Після
+ * data/given_names.tsv та data/surnames.tsv відносно каталогу основної
+ * DLL, а за відсутності обох пробує data/exceptions.txt. Відсутність
+ * типових файлів припустима, коли зовнішні винятки не діють. Після
  * невдалого завантаження залишається активним попередній знімок. Після
  * успішного наступні виклики використовують перевірений знімок.
  * Помилки словника повертаються наведеними вище статусами.

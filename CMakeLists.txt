@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.27)
-project(GCase VERSION 0.2.4.54 LANGUAGES C CXX)
+project(GCase VERSION 0.2.5.55 LANGUAGES C CXX)
 
 if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_VS_PLATFORM_NAME MATCHES "^(Win32|x64)$")
     message(FATAL_ERROR "Select an MSVC Visual Studio generator with -A Win32 or -A x64")
@@ -94,12 +94,13 @@ add_dependencies(g_case_decline g_case)
 
 # Keep the default dictionary alongside the DLL in local build configurations.
 # Копіюємо типовий словник поруч із DLL у локальних конфігураціях збірки.
+set(G_CASE_EXTERNAL_DICTIONARIES data/given_names.tsv data/surnames.tsv)
 add_custom_target(g_case_runtime_dictionary ALL
     COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:g_case>/data"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-        "${CMAKE_CURRENT_SOURCE_DIR}/data/extended_names.tsv"
-        "$<TARGET_FILE_DIR:g_case>/data/exceptions.txt"
+        ${G_CASE_EXTERNAL_DICTIONARIES} "$<TARGET_FILE_DIR:g_case>/data"
     DEPENDS g_case
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
     VERBATIM)
 
 # Use the static CRT for this probe. OS compatibility still requires runtime verification.
@@ -121,7 +122,7 @@ install(FILES docs/office.md docs/dictionary.md docs/organization-and-ansi.md do
     docs/developer-api.md docs/legacy-baseline.md
     DESTINATION docs)
 install(FILES data/builtin_names.tsv data/exceptions.example.tsv DESTINATION data)
-install(FILES data/extended_names.tsv DESTINATION bin/data RENAME exceptions.txt)
+install(FILES ${G_CASE_EXTERNAL_DICTIONARIES} DESTINATION bin/data)
 
 if(CMAKE_VS_PLATFORM_NAME STREQUAL "Win32")
     set(G_CASE_REGISTRAR_FALLBACK "if exist \"%SystemRoot%\\SysWOW64\\regsvr32.exe\" set \"G_CASE_REGSVR=%SystemRoot%\\SysWOW64\\regsvr32.exe\"")

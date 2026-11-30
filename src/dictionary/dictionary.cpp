@@ -249,7 +249,7 @@ GCaseStatus loadFile(const std::wstring &path, ExternalDictionary &result) {
     return parsed ? G_CASE_OK : G_CASE_DICTIONARY_INVALID;
 }
 
-std::wstring defaultPath() {
+std::filesystem::path defaultDirectory() {
     wchar_t modulePath[32768];
     const HMODULE module = currentModule();
     constexpr DWORD capacity = sizeof(modulePath) / sizeof(*modulePath);
@@ -257,8 +257,24 @@ std::wstring defaultPath() {
     if (length == 0 || length >= capacity) {
         return {};
     }
-    return (std::filesystem::path(modulePath).parent_path() / L"data" /
-        L"exceptions.txt").native();
+    return std::filesystem::path(modulePath).parent_path() / L"data";
+}
+
+// Load split files into one candidate so the active data changes atomically.
+// Читаємо розділені файли в один набір, щоб оновити активні дані атомарно.
+GCaseStatus loadDefaults(ExternalDictionary &candidate, std::wstring &path) {
+    const auto directory = defaultDirectory();
+    if (directory.empty()) return G_CASE_DICTIONARY_IO_ERROR;
+    for (const auto filename : {L"given_names.tsv", L"surnames.tsv"}) {
+        const auto source = (directory / filename).native();
+        const auto status = loadFile(source, candidate);
+        if (status == G_CASE_DICTIONARY_NOT_FOUND) continue;
+        if (status != G_CASE_OK) return status;
+        if (path.empty()) path = source;
+    }
+    if (!path.empty()) return G_CASE_OK;
+    path = (directory / L"exceptions.txt").native();
+    return loadFile(path, candidate);
 }
 
 // Serialize first-use loading and reloads, then publish only a validated table.
@@ -270,15 +286,10 @@ GCaseStatus reloadLocked(DictionaryState &current, const std::wstring *explicitP
             return G_CASE_INVALID_ARGUMENT;
         }
         path = *explicitPath;
-    } else {
-        path = defaultPath();
-        if (path.empty()) {
-            return G_CASE_DICTIONARY_IO_ERROR;
-        }
     }
 
     ExternalDictionary candidate;
-    const auto status = loadFile(path, candidate);
+    const auto status = explicitPath ? loadFile(path, candidate) : loadDefaults(candidate, path);
     if (status == G_CASE_OK) {
         current.external = std::move(candidate);
         current.path.swap(path);
@@ -303,7 +314,10 @@ void ensureLoaded(DictionaryState &current) {
 std::wstring dictionaryPath() {
     auto &current = state();
     const std::lock_guard<std::mutex> lock(current.mutex);
-    return current.path.empty() ? defaultPath() : current.path;
+    ensureLoaded(current);
+    if (!current.path.empty()) return current.path;
+    const auto directory = defaultDirectory();
+    return directory.empty() ? std::wstring{} : (directory / L"given_names.tsv").native();
 }
 
 bool isLegacyFixedBeforeHyphen(const std::wstring &name) {
