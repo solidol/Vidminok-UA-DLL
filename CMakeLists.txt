@@ -111,6 +111,7 @@ install(FILES docs/office.md docs/dictionary.md docs/organization-and-ansi.md do
     docs/developer-api.md docs/legacy-baseline.md
     DESTINATION docs)
 install(FILES data/builtin_names.tsv data/exceptions.example.tsv DESTINATION data)
+install(FILES data/extended_names.tsv DESTINATION bin/data RENAME exceptions.txt)
 
 if(CMAKE_VS_PLATFORM_NAME STREQUAL "Win32")
     set(G_CASE_REGISTRAR_FALLBACK "if exist \"%SystemRoot%\\SysWOW64\\regsvr32.exe\" set \"G_CASE_REGSVR=%SystemRoot%\\SysWOW64\\regsvr32.exe\"")
