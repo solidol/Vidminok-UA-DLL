@@ -1,4 +1,20 @@
 EXPORTS
+    SetDictionary=GCaseLegacySetDictionary @1
+    GetExceptionsFileName=GCaseLegacyDictionaryPath @2
+    UpdateExceptions=GCaseLegacyUpdateDictionary @3
+    SetMessageProc=GCaseLegacySetMessage @4
+    SetStatusProc=GCaseLegacySetStatus @5
+    GetFIOParts=GCaseLegacyNameParts @6
+    GetSex=GCaseLegacySex @7
+    GetFullAppointmentPadeg=GCaseLegacyPositionAndUnit @8
+    GetOfficePadeg=GCaseLegacyUnit @9
+    GetAppointmentPadeg=GCaseLegacyPosition @10
+    GetIFPadegFS=GCaseLegacyGivenSurnameText @11
+    GetIFPadeg=GCaseLegacyGivenSurname @12
+    GetFIOPadegFSAS=GCaseLegacyFullNameTextAuto @13
+    GetFIOPadegFS=GCaseLegacyFullNameText @14
+    GetFIOPadegAS=GCaseLegacyFullNameAuto @15
+    GetFIOPadeg=GCaseLegacyFullName @16
     GCaseGetAbiVersion
     GCaseDeclineGivenNameW
     GCaseDeclinePatronymicW

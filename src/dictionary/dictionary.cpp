@@ -34,6 +34,7 @@ struct KeyLess {
 };
 
 using Dictionary = std::map<Key, Paradigm, KeyLess>;
+using Dictionaries = std::array<Dictionary, static_cast<size_t>(DictionaryKind::count)>;
 
 struct WordLess {
     bool operator()(const std::wstring &left, const std::wstring &right) const {
@@ -42,7 +43,7 @@ struct WordLess {
 };
 
 struct ExternalDictionary {
-    Dictionary names;
+    Dictionaries forms;
     std::set<std::wstring, WordLess> indeclinable;
     std::set<std::wstring, WordLess> fixedBeforeHyphen;
 };
@@ -72,7 +73,7 @@ HMODULE currentModule() {
 // reject the entire file so a partial edit can never replace active data.
 // Розбираємо файл у нову таблицю. Дублікати ключів, пропущені форми й
 // некоректний UTF-8 відхиляють увесь файл, щоб часткова зміна не стала активною.
-bool parseDictionary(std::string_view bytes, Dictionary &result) {
+bool parseDictionary(std::string_view bytes, Dictionaries &result) {
     if (bytes.substr(0, 3) == "\xEF\xBB\xBF") {
         bytes.remove_prefix(3);
     }
@@ -102,44 +103,63 @@ bool parseDictionary(std::string_view bytes, Dictionary &result) {
         if (line.empty() || line.front() == L'#') {
             continue;
         }
-        const auto firstTab = line.find(L'\t');
-        const auto sexField = line.substr(0, firstTab);
-        if (firstTab == line.npos || (sexField != L"male" && sexField != L"female")) {
-            return false;
+        // Unprefixed male/female records keep their original given-name meaning.
+        // Записи male/female без префікса, як і раніше, означають особові імена.
+        auto tab = line.find(L'\t');
+        if (tab == line.npos) return false;
+        auto field = line.substr(0, tab);
+        line.remove_prefix(tab + 1);
+        DictionaryKind kind = DictionaryKind::given;
+        if (field == L"surname") kind = DictionaryKind::surname;
+        else if (field == L"patronymic") kind = DictionaryKind::patronymic;
+        else if (field == L"position") kind = DictionaryKind::position;
+        else if (field == L"unit") kind = DictionaryKind::unit;
+
+        int32_t sex = G_CASE_SEX_AUTO;
+        if (kind == DictionaryKind::surname || kind == DictionaryKind::patronymic || field == L"given") {
+            tab = line.find(L'\t');
+            if (tab == line.npos) return false;
+            field = line.substr(0, tab);
+            line.remove_prefix(tab + 1);
         }
-        const int32_t sex = sexField == L"male" ? G_CASE_SEX_MALE : G_CASE_SEX_FEMALE;
-        line.remove_prefix(firstTab + 1);
+        if (kind != DictionaryKind::position && kind != DictionaryKind::unit) {
+            if (field == L"male") sex = G_CASE_SEX_MALE;
+            else if (field == L"female") sex = G_CASE_SEX_FEMALE;
+            else return false;
+        }
 
         Paradigm forms;
         for (size_t index = 0; index < forms.size(); ++index) {
-            const auto tab = line.find(L'\t');
-            const auto form = line.substr(0, tab);
+            const auto separator = line.find(L'\t');
+            const auto form = line.substr(0, separator);
             const bool last = index + 1 == forms.size();
-            if (form.empty() || form.find(L'\r') != form.npos || last != (tab == line.npos)) {
+            if (form.empty() || form.find(L'\r') != form.npos || last != (separator == line.npos)) {
                 return false;
             }
             forms[index] = form;
-            normalizeNameApostrophes(forms[index]);
+            if (kind != DictionaryKind::position && kind != DictionaryKind::unit) {
+                normalizeNameApostrophes(forms[index]);
+            }
             if (!last) {
-                line.remove_prefix(tab + 1);
+                line.remove_prefix(separator + 1);
             }
         }
         Key key{sex, forms.front()};
-        if (!result.emplace(std::move(key), std::move(forms)).second) {
+        if (!result[static_cast<size_t>(kind)].emplace(std::move(key), std::move(forms)).second) {
             return false;
         }
     }
     return true;
 }
 
-const Dictionary &builtinDictionary() {
-    static const Dictionary value = [] {
+const Dictionaries &builtinDictionary() {
+    static const Dictionaries value = [] {
         const HMODULE module = currentModule();
         const HRSRC resource = module ? FindResourceW(module, MAKEINTRESOURCEW(resourceId),
             MAKEINTRESOURCEW(10)) : nullptr;
         const HGLOBAL loaded = resource ? LoadResource(module, resource) : nullptr;
         const auto *bytes = loaded ? static_cast<const char *>(LockResource(loaded)) : nullptr;
-        Dictionary dictionary;
+        Dictionaries dictionary;
         if (!bytes || !parseDictionary({bytes, SizeofResource(module, resource)}, dictionary)) {
             throw std::runtime_error("Invalid GCase dictionary resource");
         }
@@ -225,7 +245,7 @@ GCaseStatus loadFile(const std::wstring &path, ExternalDictionary &result) {
     const auto extension = std::filesystem::path(path).extension().native();
     const bool legacy = CompareStringOrdinal(extension.c_str(), -1, L".dic", -1, TRUE) == CSTR_EQUAL;
     const bool parsed = legacy ? parseLegacyDictionary(bytes, result)
-                               : parseDictionary(bytes, result.names);
+                               : parseDictionary(bytes, result.forms);
     return parsed ? G_CASE_OK : G_CASE_DICTIONARY_INVALID;
 }
 
@@ -286,13 +306,6 @@ std::wstring dictionaryPath() {
     return current.path.empty() ? defaultPath() : current.path;
 }
 
-bool isLegacyIndeclinable(const std::wstring &name) {
-    auto &current = state();
-    const std::lock_guard<std::mutex> lock(current.mutex);
-    ensureLoaded(current);
-    return current.external.indeclinable.find(name) != current.external.indeclinable.end();
-}
-
 bool isLegacyFixedBeforeHyphen(const std::wstring &name) {
     auto &current = state();
     const std::lock_guard<std::mutex> lock(current.mutex);
@@ -310,15 +323,16 @@ GCaseStatus reloadDictionary(const std::wstring *absolutePath) {
     return status;
 }
 
-bool findDictionaryForm(const std::wstring &name, int32_t sex, int32_t grammaticalCase,
+bool findDictionaryForm(DictionaryKind kind, const std::wstring &name, int32_t sex, int32_t grammaticalCase,
     std::wstring &result) {
     auto &current = state();
     const std::lock_guard<std::mutex> lock(current.mutex);
     ensureLoaded(current);
     const Key key{sex, name};
     const auto index = static_cast<size_t>(grammaticalCase - 1);
-    const auto external = current.external.names.find(key);
-    if (external != current.external.names.end()) {
+    const auto &forms = current.external.forms[static_cast<size_t>(kind)];
+    const auto external = forms.find(key);
+    if (external != forms.end()) {
         result = external->second[index];
         matchNameCase(name, result);
         return true;
@@ -327,7 +341,7 @@ bool findDictionaryForm(const std::wstring &name, int32_t sex, int32_t grammatic
         result = name;
         return true;
     }
-    const auto &builtin = builtinDictionary();
+    const auto &builtin = builtinDictionary()[static_cast<size_t>(kind)];
     const auto entry = builtin.find(key);
     if (entry == builtin.end()) {
         return false;

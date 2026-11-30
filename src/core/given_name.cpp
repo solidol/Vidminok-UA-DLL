@@ -159,7 +159,7 @@ bool hasSuffix(const std::wstring &name, const wchar_t *suffix, size_t length) {
 
 GCaseStatus declineGivenName(
     const std::wstring &name, int32_t sex, int32_t grammaticalCase, std::wstring &result) {
-    const bool found = findDictionaryForm(name, sex, grammaticalCase, result);
+    const bool found = findDictionaryForm(DictionaryKind::given, name, sex, grammaticalCase, result);
     if (grammaticalCase == G_CASE_NOMINATIVE) {
         result = name;
         return G_CASE_OK;
@@ -199,6 +199,10 @@ int32_t inferPatronymicSex(const std::wstring &name) {
 
 GCaseStatus declinePatronymic(
     const std::wstring &name, int32_t sex, int32_t grammaticalCase, std::wstring &result) {
+    if (sex != G_CASE_SEX_AUTO && grammaticalCase != G_CASE_NOMINATIVE &&
+        findDictionaryForm(DictionaryKind::patronymic, name, sex, grammaticalCase, result)) {
+        return G_CASE_OK;
+    }
     // Match only established suffixes. AUTO identifies the paradigm from the input.
     // Розпізнаємо лише встановлені суфікси. AUTO визначає парадигму за входом.
     const int32_t inferred = inferPatronymicSex(name);
@@ -213,6 +217,10 @@ GCaseStatus declinePatronymic(
         return G_CASE_OK;
     }
     const bool male = inferred == G_CASE_SEX_MALE;
+    if (sex == G_CASE_SEX_AUTO &&
+        findDictionaryForm(DictionaryKind::patronymic, name, inferred, grammaticalCase, result)) {
+        return G_CASE_OK;
+    }
     const auto &ending = male ? malePatronymicEndings[grammaticalCase]
                               : hardStemEndings[grammaticalCase];
     result = name.substr(0, name.size() - (male ? 0 : 1));

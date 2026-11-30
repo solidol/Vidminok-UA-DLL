@@ -14,8 +14,8 @@ GCase постачається як Windows DLL для x86 і x64. Вибері�
   `bin/register_g_case.bat` для реєстрації або `bin/unregister_g_case.bat`
   для зняття реєстрації. [Інструкція Office](docs/office.md)
 - [Консольний клієнт C](docs/native-client.md) показує сім відмінків
-  імені або ПІБ. [Історичні ANSI-експорти x86](docs/organization-and-ansi.md)
-  призначені для наявних нативних клієнтів.
+  імені або ПІБ. Для клієнтів зі старими назвами нативних викликів
+  є [обгортка `padeg_ua.dll`](docs/organization-and-ansi.md).
 
 ## Структура репозиторію
 
