@@ -37,10 +37,6 @@ bool endsWith(const std::wstring &name, std::wstring_view suffix) {
             == CSTR_EQUAL;
 }
 
-bool sameName(const std::wstring &name, const wchar_t *example) {
-    return CompareStringOrdinal(name.c_str(), -1, example, -1, TRUE) == CSTR_EQUAL;
-}
-
 struct Ending {
     const wchar_t *lower;
     const wchar_t *upper;
@@ -54,10 +50,6 @@ constexpr Ending maleAdjective[] = {
     {L"ого", L"ОГО"}, {L"ому", L"ОМУ"}, {L"ого", L"ОГО"},
     {L"им", L"ИМ"}, {L"ому", L"ОМУ"}, {L"ий", L"ИЙ"},
 };
-constexpr Ending softMaleAdjective[] = {
-    {L"ього", L"ЬОГО"}, {L"ьому", L"ЬОМУ"}, {L"ього", L"ЬОГО"},
-    {L"ім", L"ІМ"}, {L"ьому", L"ЬОМУ"}, {L"ій", L"ІЙ"},
-};
 constexpr Ending femaleAdjective[] = {
     {L"ої", L"ОЇ"}, {L"ій", L"ІЙ"}, {L"у", L"У"},
     {L"ою", L"ОЮ"}, {L"ій", L"ІЙ"}, {L"а", L"А"},
@@ -66,10 +58,6 @@ constexpr Ending hardMaleNoun[] = {
     {L"а", L"А"}, {L"ові", L"ОВІ"}, {L"а", L"А"},
     {L"ом", L"ОМ"}, {L"ові", L"ОВІ"}, {L"у", L"У"},
 };
-constexpr Ending hardMaleName[] = {
-    {L"а", L"А"}, {L"ові", L"ОВІ"}, {L"а", L"А"},
-    {L"ом", L"ОМ"}, {L"ові", L"ОВІ"}, {L"е", L"Е"},
-};
 constexpr Ending possessiveMale[] = {
     {L"а", L"А"}, {L"у", L"У"}, {L"а", L"А"},
     {L"им", L"ИМ"}, {L"і", L"І"}, {L"е", L"Е"},
@@ -77,35 +65,6 @@ constexpr Ending possessiveMale[] = {
 constexpr Ending softMaleYod[] = {
     {L"я", L"Я"}, {L"єві", L"ЄВІ"}, {L"я", L"Я"},
     {L"єм", L"ЄМ"}, {L"єві", L"ЄВІ"}, {L"ю", L"Ю"},
-};
-constexpr Ending softMaleEtsAlternation[] = {
-    {L"ця", L"ЦЯ"}, {L"цеві", L"ЦЕВІ"}, {L"ця", L"ЦЯ"},
-    {L"цем", L"ЦЕМ"}, {L"цеві", L"ЦЕВІ"}, {L"че", L"ЧЕ"},
-};
-constexpr Ending hardMaleOkAlternation[] = {
-    {L"ка", L"КА"}, {L"кові", L"КОВІ"}, {L"ка", L"КА"},
-    {L"ком", L"КОМ"}, {L"кові", L"КОВІ"}, {L"ку", L"КУ"},
-};
-
-// Ukrainian Orthography (2026), section 142(1), section 74 and section 146(5).
-// The lexical examples group stems with the same alternation, including in compounds.
-// Український правопис (2026), § 142, ч. 1, § 74 та § 146, ч. 5.
-// Словникові зразки групують основи з однаковим чергуванням, зокрема в складних прізвищах.
-constexpr Ending hardFirstDeclension[] = {
-    {L"и", L"И"}, {L"і", L"І"}, {L"у", L"У"},
-    {L"ою", L"ОЮ"}, {L"і", L"І"}, {L"о", L"О"},
-};
-constexpr Ending softFirstDeclension[] = {
-    {L"і", L"І"}, {L"і", L"І"}, {L"ю", L"Ю"},
-    {L"ею", L"ЕЮ"}, {L"і", L"І"}, {L"е", L"Е"},
-};
-constexpr Ending kAlternation[] = {
-    {L"ки", L"КИ"}, {L"ці", L"ЦІ"}, {L"ку", L"КУ"},
-    {L"кою", L"КОЮ"}, {L"ці", L"ЦІ"}, {L"ко", L"КО"},
-};
-constexpr Ending hAlternation[] = {
-    {L"ги", L"ГИ"}, {L"зі", L"ЗІ"}, {L"гу", L"ГУ"},
-    {L"гою", L"ГОЮ"}, {L"зі", L"ЗІ"}, {L"го", L"ГО"},
 };
 
 bool isUpperUkrainian(wchar_t letter) {
@@ -136,27 +95,14 @@ GCaseStatus declineSingleSurname(const std::wstring &name, int32_t sex, int32_t 
     const bool upper = isUpperUkrainian(last);
     const Ending *endings = nullptr;
     size_t trim = 0;
-    if (sameName(name, L"Майборода") || sameName(name, L"Хмара") || sameName(name, L"Сачава")) {
-        endings = hardFirstDeclension;
-        trim = 1;
-    } else if (sameName(name, L"Гмиря")) {
-        endings = softFirstDeclension;
-        trim = 1;
-    } else if (sameName(name, L"Квітка") || sameName(name, L"Панібудьласка")) {
-        endings = kAlternation;
-        trim = 2;
-    } else if (sameName(name, L"Мамалига")) {
-        endings = hAlternation;
-        trim = 2;
-    } else if (sex == G_CASE_SEX_MALE && (endsWith(name, L"ський") ||
+    if (sex == G_CASE_SEX_MALE && (endsWith(name, L"ський") ||
             endsWith(name, L"цький") || endsWith(name, L"зький"))) {
         endings = maleAdjective;
         trim = 2;
     } else if (sex == G_CASE_SEX_FEMALE && (endsWith(name, L"ська") ||
             endsWith(name, L"цька") || endsWith(name, L"зька") || endsWith(name, L"ова") ||
             endsWith(name, L"єва") || endsWith(name, L"ева") || endsWith(name, L"іна") ||
-            endsWith(name, L"ишина") || sameName(name, L"Вербяна") ||
-            sameName(name, L"Крива") || sameName(name, L"Присяжна"))) {
+            endsWith(name, L"ишина"))) {
         endings = femaleAdjective;
         trim = 1;
     } else if (sex == G_CASE_SEX_FEMALE &&
@@ -171,29 +117,12 @@ GCaseStatus declineSingleSurname(const std::wstring &name, int32_t sex, int32_t 
             (endsWith(name, L"ук") || endsWith(name, L"юк") || endsWith(name, L"ник") ||
              endsWith(name, L"ик") || endsWith(name, L"няк"))) {
         endings = hardMaleNoun;
-    } else if (sex == G_CASE_SEX_MALE && sameName(name, L"Батожок")) {
-        // The unstressed vowel drops before case endings, as in the Motok pattern.
-        // Ненаголошений голосний випадає перед закінченнями за зразком Моток.
-        endings = hardMaleOkAlternation;
-        trim = 2;
     } else if (sex == G_CASE_SEX_MALE && (endsWith(name, L"ов") ||
             endsWith(name, L"ев") || endsWith(name, L"єв"))) {
         endings = possessiveMale;
-    } else if (sex == G_CASE_SEX_MALE && sameName(name, L"Синій")) {
-        // Ukrainian Orthography (2026), § 103 and § 142(2), soft adjective.
-        // Український правопис (2026), § 103 і § 142, ч. 2, м’яка група прикметників.
-        endings = softMaleAdjective;
-        trim = 2;
-    } else if (sex == G_CASE_SEX_MALE && (endsWith(name, L"ай") || sameName(name, L"Остафій"))) {
+    } else if (sex == G_CASE_SEX_MALE && endsWith(name, L"ай")) {
         endings = softMaleYod;
         trim = 1;
-    } else if (sex == G_CASE_SEX_MALE && sameName(name, L"Запорожець")) {
-        endings = softMaleEtsAlternation;
-        trim = 3;
-    } else if (sex == G_CASE_SEX_MALE && (sameName(name, L"Лиман") ||
-            sameName(name, L"Скакун") || sameName(name, L"Чабан") ||
-            sameName(name, L"Чихун") || sameName(name, L"Шаповал"))) {
-        endings = hardMaleName;
     }
     if (!endings) {
         return G_CASE_UNSUPPORTED_NAME;
@@ -220,18 +149,13 @@ GCaseStatus declineSurname(const std::wstring &name, int32_t sex, int32_t gramma
         return G_CASE_OK;
     }
 
-    // Decline each known component. The exact examples below have a fixed first part.
-    // Відмінюємо кожен відомий компонент. У наведених зразках перша частина незмінна.
-    const bool fixedFirst = sameName(name, L"Кос-Анатольський") ||
-        sameName(name, L"Драй-Хмара");
     std::wstring combined;
     for (size_t start = 0;;) {
         const auto end = name.find(L'-', start);
         const auto component = name.substr(start, end == name.npos ? end : end - start);
         if (component.empty()) return G_CASE_UNSUPPORTED_NAME;
         std::wstring declined;
-        if ((start == 0 && fixedFirst) ||
-                (end != name.npos && isLegacyFixedBeforeHyphen(component))) {
+        if (end != name.npos && isLegacyFixedBeforeHyphen(component)) {
             declined = component;
         } else {
             const auto status = declineSingleSurname(component, sex, grammaticalCase, declined);

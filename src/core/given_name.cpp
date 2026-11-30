@@ -1,4 +1,5 @@
 #include "given_name.h"
+#include "name_text.h"
 #include "../dictionary/dictionary.h"
 
 #define WIN32_LEAN_AND_MEAN
@@ -16,60 +17,42 @@ struct Ending {
 // Індекси відповідають номерам відмінків у C API. Називний зберігає вхід.
 // Ukrainian Orthography (2026), section 67(2)(1)(a) and section 68(1)(2).
 // Український правопис (2026), § 67, ч. 2, п. 1, пп. «а» та § 68, ч. 1, п. 2.
-constexpr Ending hardStemEndings[] = {
+constexpr Ending firstDeclensionHardEndings[] = {
     {L"", L""}, {L"а", L"А"}, {L"и", L"И"}, {L"і", L"І"},
     {L"у", L"У"}, {L"ою", L"ОЮ"}, {L"і", L"І"}, {L"о", L"О"},
 };
+constexpr Ending firstDeclensionMixedEndings[] = {
+    {L"", L""}, {L"а", L"А"}, {L"і", L"І"}, {L"і", L"І"},
+    {L"у", L"У"}, {L"ею", L"ЕЮ"}, {L"і", L"І"}, {L"е", L"Е"},
+};
 
-// The standard gives separate soft-stem patterns for Mariia and Lesia.
-// Their nominatives end in the same letter, but their oblique endings differ.
-// Правопис подає окремі зразки м’якої групи для Марії та Лесі.
-// Однакове закінчення називного не визначає закінчень непрямих відмінків.
+// Regular masculine hard stems use the pattern in § 68(2)(3).
+// Тверді чоловічі основи використовують зразок із § 68, ч. 2, п. 3.
+constexpr Ending secondDeclensionHardConsonantEndings[] = {
+    {L"", L""}, {L"", L""}, {L"а", L"А"}, {L"ові", L"ОВІ"},
+    {L"а", L"А"}, {L"ом", L"ОМ"}, {L"ові", L"ОВІ"}, {L"е", L"Е"},
+};
+
+// The -iia and apostrophe + ia patterns have different endings from other -ia names.
+// Імена на -ія та апостроф + я мають інші закінчення, ніж інші імена на -я.
 // Ukrainian Orthography (2026), section 68(1)(2).
 // Український правопис (2026), § 68, ч. 1, п. 2.
-constexpr Ending mariiaEndings[] = {
+constexpr Ending firstDeclensionSoftYiEndings[] = {
     {L"", L""}, {L"я", L"Я"}, {L"ї", L"Ї"}, {L"ї", L"Ї"},
     {L"ю", L"Ю"}, {L"єю", L"ЄЮ"}, {L"ї", L"Ї"}, {L"є", L"Є"},
 };
-constexpr Ending lesiaEndings[] = {
-    {L"", L""}, {L"я", L"Я"}, {L"і", L"І"}, {L"і", L"І"},
-    {L"ю", L"Ю"}, {L"ею", L"ЕЮ"}, {L"і", L"І"}, {L"ю", L"Ю"},
-};
-// The Motria and Illia patterns use -e in the vocative (§ 143(2)).
-// Для Мотрі й Іллі кличний має -е (§ 143, ч. 2).
-constexpr Ending motriaEndings[] = {
-    {L"", L""}, {L"я", L"Я"}, {L"і", L"І"}, {L"і", L"І"},
-    {L"ю", L"Ю"}, {L"ею", L"ЕЮ"}, {L"і", L"І"}, {L"е", L"Е"},
-};
-// Ukrainian Orthography (2026), section 143(3), the Serhii example.
-// Український правопис (2026), § 143, ч. 3, зразок імені Сергій.
-constexpr Ending serhiiEndings[] = {
+// Masculine soft stems ending in -ii follow section 143(3) of the 2026 standard.
+// Чоловічі імена м’якої групи на -ій відмінюємо за § 143, ч. 3 правопису 2026.
+constexpr Ending secondDeclensionSoftYEndings[] = {
     {L"", L""}, {L"й", L"Й"}, {L"я", L"Я"}, {L"єві", L"ЄВІ"},
     {L"я", L"Я"}, {L"єм", L"ЄМ"}, {L"єві", L"ЄВІ"}, {L"ю", L"Ю"},
 };
 
-// Ukrainian Orthography (2026), section 68(2)(3). For dative and locative,
-// use the first listed normative ending so the API returns one stable form.
-// Український правопис (2026), § 68, ч. 2, п. 3. Для давального й місцевого
-// вибираємо перше наведене нормативне закінчення, щоб API повертав одну форму.
-constexpr Ending yevhenEndings[] = {
-    {L"", L""}, {L"", L""}, {L"а", L"А"}, {L"ові", L"ОВІ"},
-    {L"а", L"А"}, {L"ом", L"ОМ"}, {L"ові", L"ОВІ"}, {L"е", L"Е"},
-};
-constexpr Ending olesEndings[] = {
-    {L"", L""}, {L"ь", L"Ь"}, {L"я", L"Я"}, {L"еві", L"ЕВІ"},
-    {L"я", L"Я"}, {L"ем", L"ЕМ"}, {L"еві", L"ЕВІ"}, {L"ю", L"Ю"},
-};
-constexpr Ending lukashEndings[] = {
-    {L"", L""}, {L"", L""}, {L"а", L"А"}, {L"еві", L"ЕВІ"},
-    {L"а", L"А"}, {L"ем", L"ЕМ"}, {L"еві", L"ЕВІ"}, {L"е", L"Е"},
-};
-
-// The Dmytro pattern replaces nominative -o and keeps the rest of the stem.
-// Зразок Дмитра замінює кінцеве -о називного та зберігає решту основи.
-// Ukrainian Orthography (2026), section 143(3); for Petro, sections 83(1)(1) and 87(1)(3).
-// Український правопис (2026), § 143, ч. 3; для Петра також § 83, ч. 1, п. 1 та § 87, ч. 1, п. 3.
-constexpr Ending dmytroEndings[] = {
+// Hard stems with nominative -o replace that ending and keep the stem.
+// У твердій групі з називним на -о замінюємо закінчення та зберігаємо основу.
+// Ukrainian Orthography (2026), sections 83(1)(1), 87(1)(3), and 143(3).
+// Український правопис (2026), § 83, ч. 1, п. 1, § 87, ч. 1, п. 3 та § 143, ч. 3.
+constexpr Ending secondDeclensionHardOEndings[] = {
     {L"", L""}, {L"о", L"О"}, {L"а", L"А"}, {L"ові", L"ОВІ"},
     {L"а", L"А"}, {L"ом", L"ОМ"}, {L"ові", L"ОВІ"}, {L"е", L"Е"},
 };
@@ -83,76 +66,50 @@ constexpr Ending malePatronymicEndings[] = {
     {L"а", L"А"}, {L"ем", L"ЕМ"}, {L"у", L"У"}, {L"у", L"У"},
 };
 
-struct NameEntry {
-    const wchar_t *name;
-    int32_t sex;
-    const Ending (&endings)[G_CASE_VOCATIVE + 1];
-    wchar_t uppercaseFinalLetter;
-};
-
-// Assign known names to verified paradigms. The last letter alone is
-// insufficient because stem alternation and lexical exceptions can apply.
-// Призначаємо відомим іменам звірені парадигми. Самої кінцевої літери
-// замало, бо можливі чергування в основі й словникові винятки.
-constexpr NameEntry names[] = {
-    {L"Алла", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
-    {L"Альона", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
-    {L"Ангеліна", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
-    {L"Іванна", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
-    {L"Ірина", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
-    {L"Олена", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
-    {L"Анна", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
-    {L"Ганна", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
-    {L"Інна", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
-    {L"Світлана", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
-    {L"Христина", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
-    {L"Тетяна", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
-    {L"Оксана", G_CASE_SEX_FEMALE, hardStemEndings, L'А'},
-    {L"Микола", G_CASE_SEX_MALE, hardStemEndings, L'А'},
-    {L"Микита", G_CASE_SEX_MALE, hardStemEndings, L'А'},
-    {L"Нікіта", G_CASE_SEX_MALE, hardStemEndings, L'А'},
-    {L"Марія", G_CASE_SEX_FEMALE, mariiaEndings, L'Я'},
-    {L"Соломія", G_CASE_SEX_FEMALE, mariiaEndings, L'Я'},
-    {L"Юлія", G_CASE_SEX_FEMALE, mariiaEndings, L'Я'},
-    {L"Анастасія", G_CASE_SEX_FEMALE, mariiaEndings, L'Я'},
-    {L"Ксенія", G_CASE_SEX_FEMALE, mariiaEndings, L'Я'},
-    {L"Дар’я", G_CASE_SEX_FEMALE, mariiaEndings, L'Я'},
-    {L"Леся", G_CASE_SEX_FEMALE, lesiaEndings, L'Я'},
-    {L"Наталя", G_CASE_SEX_FEMALE, lesiaEndings, L'Я'},
-    {L"Мотря", G_CASE_SEX_FEMALE, motriaEndings, L'Я'},
-    {L"Ілля", G_CASE_SEX_MALE, motriaEndings, L'Я'},
-    {L"Євген", G_CASE_SEX_MALE, yevhenEndings, L'Н'},
-    {L"Олесь", G_CASE_SEX_MALE, olesEndings, L'Ь'},
-    {L"Лукаш", G_CASE_SEX_MALE, lukashEndings, L'Ш'},
-    {L"Дмитро", G_CASE_SEX_MALE, dmytroEndings, L'О'},
-    {L"Петро", G_CASE_SEX_MALE, dmytroEndings, L'О'},
-    {L"Данило", G_CASE_SEX_MALE, dmytroEndings, L'О'},
-    {L"Михайло", G_CASE_SEX_MALE, dmytroEndings, L'О'},
-    {L"Сергій", G_CASE_SEX_MALE, serhiiEndings, L'Й'},
-    {L"Віталій", G_CASE_SEX_MALE, serhiiEndings, L'Й'},
-    {L"Євгеній", G_CASE_SEX_MALE, serhiiEndings, L'Й'},
-    {L"Андрій", G_CASE_SEX_MALE, serhiiEndings, L'Й'},
-    {L"Георгій", G_CASE_SEX_MALE, serhiiEndings, L'Й'},
-    {L"Тимофій", G_CASE_SEX_MALE, serhiiEndings, L'Й'},
-    {L"Ярослав", G_CASE_SEX_MALE, yevhenEndings, L'В'},
-    {L"Єгор", G_CASE_SEX_MALE, yevhenEndings, L'Р'},
-    {L"Іван", G_CASE_SEX_MALE, yevhenEndings, L'Н'},
-    {L"Артем", G_CASE_SEX_MALE, yevhenEndings, L'М'},
-    {L"Борис", G_CASE_SEX_MALE, yevhenEndings, L'С'},
-    {L"Владислав", G_CASE_SEX_MALE, yevhenEndings, L'В'},
-    {L"Віктор", G_CASE_SEX_MALE, yevhenEndings, L'Р'},
-    {L"Максим", G_CASE_SEX_MALE, yevhenEndings, L'М'},
-    {L"Мирослав", G_CASE_SEX_MALE, yevhenEndings, L'В'},
-    {L"Олександр", G_CASE_SEX_MALE, yevhenEndings, L'Р'},
-    {L"Роман", G_CASE_SEX_MALE, yevhenEndings, L'Н'},
-    {L"Станіслав", G_CASE_SEX_MALE, yevhenEndings, L'В'},
-    {L"Ян", G_CASE_SEX_MALE, yevhenEndings, L'Н'},
-};
-
 bool hasSuffix(const std::wstring &name, const wchar_t *suffix, size_t length) {
     return name.size() > length &&
         CompareStringOrdinal(name.c_str() + name.size() - length, -1, suffix, -1, TRUE)
             == CSTR_EQUAL;
+}
+
+wchar_t lowerLetter(wchar_t value) {
+    const auto index = upperNameLetters.find(value);
+    return index == upperNameLetters.npos ? value : lowerNameLetters[index];
+}
+
+// Classify a single Ukrainian name by the final letters and the supplied sex.
+// Lexical ambiguities and irregular stems are resolved by dictionaries first.
+// Класифікуємо одне українське ім’я за кінцевими літерами та заданою статтю.
+// Лексичні неоднозначності й нерегулярні основи спочатку перевіряємо у словниках.
+const Ending *selectGivenNameEndings(const std::wstring &name, int32_t sex) {
+    if (name.size() < 2) return nullptr;
+    for (const auto letter : name) {
+        if (letter != nameApostrophe && lowerNameLetters.find(lowerLetter(letter)) == lowerNameLetters.npos) {
+            return nullptr;
+        }
+    }
+    const auto last = lowerLetter(name.back());
+    const auto previous = lowerLetter(name[name.size() - 2]);
+    if (last == L'а') {
+        if (std::wstring_view(L"жчшщ").find(previous) != std::wstring_view::npos) {
+            return firstDeclensionMixedEndings;
+        }
+        if (std::wstring_view(L"бвгґдзклмнпрстфхц").find(previous) != std::wstring_view::npos) {
+            return firstDeclensionHardEndings;
+        }
+    }
+    if (last == L'я' && (previous == L'і' || previous == nameApostrophe)) {
+        return firstDeclensionSoftYiEndings;
+    }
+    if (sex != G_CASE_SEX_MALE) return nullptr;
+    if (last == L'й' && previous == L'і') return secondDeclensionSoftYEndings;
+    if (last == L'о' && (previous == L'л' || previous == L'р')) return secondDeclensionHardOEndings;
+    // Final consonants after -i- may require lexical vowel alternation (§ 143(3), note 1).
+    // Кінцевий приголосний після -і- може потребувати словникового чергування (§ 143, ч. 3, прим. 1).
+    if (previous != L'і' && std::wstring_view(L"вмнрс").find(last) != std::wstring_view::npos) {
+        return secondDeclensionHardConsonantEndings;
+    }
+    return nullptr;
 }
 
 }
@@ -168,20 +125,23 @@ GCaseStatus declineGivenName(
         return G_CASE_OK;
     }
 
-    for (const auto &entry : names) {
-        if (entry.sex == sex &&
-            CompareStringOrdinal(name.c_str(), -1, entry.name, -1, TRUE) == CSTR_EQUAL) {
-            // Remove only the nominative ending. A zero ending leaves the full stem intact.
-            // Відкидаємо лише закінчення називного. За нульового закінчення основа лишається цілою.
-            const auto &ending = entry.endings[grammaticalCase];
-            const auto nominative = entry.endings[G_CASE_NOMINATIVE].lower;
-            const auto stemSize = name.size() - std::char_traits<wchar_t>::length(nominative);
-            result = name.substr(0, stemSize);
-            result += name.back() == entry.uppercaseFinalLetter ? ending.upper : ending.lower;
-            return G_CASE_OK;
-        }
+    const auto *endings = selectGivenNameEndings(name, sex);
+    if (!endings) return G_CASE_UNSUPPORTED_NAME;
+
+    const bool upper = upperNameLetters.find(name.back()) != upperNameLetters.npos;
+    const auto &ending = endings[grammaticalCase];
+    const auto nominative = endings[G_CASE_NOMINATIVE].lower;
+    result = name.substr(0, name.size() - std::char_traits<wchar_t>::length(nominative));
+    if (endings == firstDeclensionHardEndings &&
+        (grammaticalCase == G_CASE_DATIVE || grammaticalCase == G_CASE_LOCATIVE)) {
+        // The stem-final velar alternates before -i (§ 70 and § 73).
+        // Кінцевий задньоязиковий приголосний основи чергується перед -і (§ 70 і § 73).
+        constexpr std::wstring_view velars = L"гкхГКХ";
+        const auto index = velars.find(result.back());
+        if (index != velars.npos) result.back() = L"зцсЗЦС"[index];
     }
-    return G_CASE_UNSUPPORTED_NAME;
+    result += upper ? ending.upper : ending.lower;
+    return G_CASE_OK;
 }
 
 int32_t inferPatronymicSex(const std::wstring &name) {
@@ -222,7 +182,7 @@ GCaseStatus declinePatronymic(
         return G_CASE_OK;
     }
     const auto &ending = male ? malePatronymicEndings[grammaticalCase]
-                              : hardStemEndings[grammaticalCase];
+                              : firstDeclensionHardEndings[grammaticalCase];
     result = name.substr(0, name.size() - (male ? 0 : 1));
     result += name.back() == (male ? L'Ч' : L'А') ? ending.upper : ending.lower;
     return G_CASE_OK;
