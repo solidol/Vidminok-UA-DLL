@@ -41,6 +41,15 @@ constexpr Ending firstDeclensionSoftYiEndings[] = {
     {L"", L""}, {L"я", L"Я"}, {L"ї", L"Ї"}, {L"ї", L"Ї"},
     {L"ю", L"Ю"}, {L"єю", L"ЄЮ"}, {L"ї", L"Ї"}, {L"є", L"Є"},
 };
+constexpr Ending firstDeclensionSoftEndings[] = {
+    {L"", L""}, {L"я", L"Я"}, {L"і", L"І"}, {L"і", L"І"},
+    {L"ю", L"Ю"}, {L"ею", L"ЕЮ"}, {L"і", L"І"}, {L"е", L"Е"},
+};
+constexpr Ending secondDeclensionSoftConsonantEndings[] = {
+    {L"", L""}, {L"ь", L"Ь"}, {L"я", L"Я"}, {L"еві", L"ЕВІ"},
+    {L"я", L"Я"}, {L"ем", L"ЕМ"}, {L"еві", L"ЕВІ"}, {L"ю", L"Ю"},
+};
+constexpr Ending indeclinableEndings[8] = {};
 // Masculine soft stems ending in -ii follow section 143(3) of the 2026 standard.
 // Чоловічі імена м’якої групи на -ій відмінюємо за § 143, ч. 3 правопису 2026.
 constexpr Ending secondDeclensionSoftYEndings[] = {
@@ -90,6 +99,15 @@ const Ending *selectGivenNameEndings(const std::wstring &name, int32_t sex) {
     }
     const auto last = lowerLetter(name.back());
     const auto previous = lowerLetter(name[name.size() - 2]);
+    constexpr std::wstring_view vowels = L"аеєиіїоуюя";
+    // § 140 lists these foreign-name endings and feminine consonant stems.
+    // § 140 визначає ці іншомовні закінчення та жіночі основи на приголосний.
+    if (std::wstring_view(L"еєиіїую").find(last) != std::wstring_view::npos ||
+            ((last == L'а' || last == L'о') && vowels.find(previous) != vowels.npos) ||
+            (sex == G_CASE_SEX_FEMALE &&
+                std::wstring_view(L"гґджзйклмнрстхцчшщ").find(last) != std::wstring_view::npos)) {
+        return indeclinableEndings;
+    }
     if (last == L'а') {
         if (std::wstring_view(L"жчшщ").find(previous) != std::wstring_view::npos) {
             return firstDeclensionMixedEndings;
@@ -98,11 +116,20 @@ const Ending *selectGivenNameEndings(const std::wstring &name, int32_t sex) {
             return firstDeclensionHardEndings;
         }
     }
-    if (last == L'я' && (previous == L'і' || previous == nameApostrophe)) {
-        return firstDeclensionSoftYiEndings;
+    if (last == L'я') {
+        if (std::wstring_view(L"аеєиіїоуюяь").find(previous) != std::wstring_view::npos ||
+                previous == nameApostrophe) return firstDeclensionSoftYiEndings;
+        if (std::wstring_view(L"длнрстц").find(previous) != std::wstring_view::npos) {
+            return firstDeclensionSoftEndings;
+        }
     }
     if (sex != G_CASE_SEX_MALE) return nullptr;
-    if (last == L'й' && previous == L'і') return secondDeclensionSoftYEndings;
+    if (last == L'й' && std::wstring_view(L"аеиіоу").find(previous) != std::wstring_view::npos) {
+        return secondDeclensionSoftYEndings;
+    }
+    if (last == L'ь' && std::wstring_view(L"длнстц").find(previous) != std::wstring_view::npos) {
+        return secondDeclensionSoftConsonantEndings;
+    }
     if (last == L'о' && (previous == L'л' || previous == L'р')) return secondDeclensionHardOEndings;
     // Final consonants after -i- may require lexical vowel alternation (§ 143(3), note 1).
     // Кінцевий приголосний після -і- може потребувати словникового чергування (§ 143, ч. 3, прим. 1).
@@ -125,8 +152,34 @@ GCaseStatus declineGivenName(
         return G_CASE_OK;
     }
 
+    // A full dictionary entry takes priority over component rules (§ 140).
+    // Повний словниковий запис має перевагу над правилами для компонентів (§ 140).
+    constexpr auto separators = L"- \t";
+    if (name.find_first_of(separators) != name.npos) {
+        std::wstring combined;
+        size_t start = 0;
+        while (true) {
+            const auto end = name.find_first_of(separators, start);
+            if (start == end || start == name.size() || start == name.npos) return G_CASE_UNSUPPORTED_NAME;
+            std::wstring component;
+            const auto status = declineGivenName(name.substr(start, end == name.npos ? end : end - start),
+                sex, grammaticalCase, component);
+            if (status != G_CASE_OK) return status;
+            combined += component;
+            if (end == name.npos) break;
+            combined += name[end] == L'-' ? L'-' : L' ';
+            start = name[end] == L'-' ? end + 1 : name.find_first_not_of(L" \t", end);
+        }
+        result.swap(combined);
+        return G_CASE_OK;
+    }
+
     const auto *endings = selectGivenNameEndings(name, sex);
     if (!endings) return G_CASE_UNSUPPORTED_NAME;
+    if (endings == indeclinableEndings) {
+        result = name;
+        return G_CASE_OK;
+    }
 
     const bool upper = upperNameLetters.find(name.back()) != upperNameLetters.npos;
     const auto &ending = endings[grammaticalCase];

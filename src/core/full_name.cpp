@@ -7,36 +7,90 @@
 
 #include <array>
 #include <string_view>
+#include <vector>
 
 namespace g_case {
 namespace {
 
 using Parts = std::array<std::wstring, 3>;
 
-// Keep the parser positional. Spaces and tabs delimit components, while
-// apostrophes and hyphens inside a component remain part of that component.
-// Розбираємо ПІБ за позиціями. Пробіли й табуляції розділяють компоненти,
-// а внутрішні апострофи й дефіси залишаються у відповідному компоненті.
+bool isSurnameParticle(std::wstring_view word) {
+    constexpr std::wstring_view particles[] = {
+        L"де", L"дель", L"да", L"ді", L"ван", L"фон", L"ла", L"ле"
+    };
+    for (const auto particle : particles) {
+        if (word.size() == particle.size() && CompareStringOrdinal(word.data(),
+                static_cast<int>(word.size()), particle.data(), static_cast<int>(particle.size()),
+                TRUE) == CSTR_EQUAL) return true;
+    }
+    return false;
+}
+
+// Explicit separators take precedence. Otherwise a leading particle or a
+// whole-surname dictionary entry can establish a multiword surname boundary.
+// Явний роздільник має перевагу. Без нього межу багатослівного прізвища
+// визначає початкова частка або словниковий запис цілого прізвища.
 bool splitFullName(const std::wstring &name, Parts &parts) {
     constexpr auto separators = L" \t";
     if (name.find_first_of(L"\r\n\v\f") != name.npos) return false;
     size_t start = name.find_first_not_of(separators);
-    size_t count = 0;
-    // An explicit comma makes multiword surnames unambiguous.
-    // Кома однозначно позначає межу багатослівного прізвища.
     const auto comma = name.find(L',');
     if (comma != name.npos) {
         if (start == name.npos || start >= comma || name.find(L',', comma + 1) != name.npos) return false;
         const auto last = name.find_last_not_of(separators, comma - 1);
-        parts[count++] = name.substr(start, last - start + 1);
+        parts[0] = name.substr(start, last - start + 1);
         start = name.find_first_not_of(separators, comma + 1);
     }
-    while (start != name.npos && count < parts.size()) {
+    std::vector<std::wstring> words;
+    while (start != name.npos) {
         const auto end = name.find_first_of(separators, start);
-        parts[count++] = name.substr(start, end == name.npos ? end : end - start);
+        words.push_back(name.substr(start, end == name.npos ? end : end - start));
         start = end == name.npos ? end : name.find_first_not_of(separators, end);
     }
-    return count >= 2 && start == name.npos;
+    if (words.size() < (comma == name.npos ? 2u : 1u)) return false;
+    const size_t minimum = comma == name.npos ? 3 : 2;
+    const auto sex = words.size() >= minimum ? inferPatronymicSex(words.back()) : G_CASE_SEX_AUTO;
+    size_t nameEnd = words.size() - (sex == G_CASE_SEX_AUTO ? 0 : 1);
+    size_t givenStart = 0;
+    if (comma != name.npos && words.size() == 2) nameEnd = 1;
+    if (comma == name.npos) {
+        givenStart = 1;
+        if (isSurnameParticle(words[0]) && nameEnd >= 3) {
+            while (givenStart + 1 < nameEnd && isSurnameParticle(words[givenStart - 1])) ++givenStart;
+        } else if (nameEnd >= 3) {
+            std::wstring prefix = words[0], form;
+            for (size_t index = 1; index + 1 < nameEnd; ++index) {
+                prefix += L" " + words[index];
+                if ((sex != G_CASE_SEX_FEMALE && findDictionaryForm(DictionaryKind::surname,
+                        prefix, G_CASE_SEX_MALE, G_CASE_NOMINATIVE, form)) ||
+                    (sex != G_CASE_SEX_MALE && findDictionaryForm(DictionaryKind::surname,
+                        prefix, G_CASE_SEX_FEMALE, G_CASE_NOMINATIVE, form))) {
+                    if (givenStart != 1) return false;
+                    givenStart = index + 1;
+                }
+            }
+        }
+        if (givenStart == 1) {
+            // Preserve the historical positional three-word input.
+            // Зберігаємо історичний позиційний розбір трьох слів.
+            if (words.size() <= 3) {
+                nameEnd = 2;
+            } else {
+                std::wstring compound = words[1], form;
+                for (size_t index = 2; index < nameEnd; ++index) compound += L" " + words[index];
+                if (sex == G_CASE_SEX_AUTO ||
+                        !findDictionaryForm(DictionaryKind::given, compound, sex, G_CASE_NOMINATIVE, form)) {
+                    return false;
+                }
+            }
+        }
+        parts[0] = words[0];
+        for (size_t index = 1; index < givenStart; ++index) parts[0] += L" " + words[index];
+    }
+    parts[1] = words[givenStart];
+    for (size_t index = givenStart + 1; index < nameEnd; ++index) parts[1] += L" " + words[index];
+    if (nameEnd < words.size()) parts[2] = words.back();
+    return true;
 }
 
 bool endsWith(const std::wstring &name, std::wstring_view suffix) {
@@ -98,6 +152,10 @@ constexpr Ending softMaleNoun[] = {
 constexpr Ending mixedMaleNoun[] = {
     {L"а", L"А"}, {L"еві", L"ЕВІ"}, {L"а", L"А"},
     {L"ем", L"ЕМ"}, {L"еві", L"ЕВІ"}, {L"е", L"Е"},
+};
+constexpr Ending hardMaleConsonant[] = {
+    {L"а", L"А"}, {L"ові", L"ОВІ"}, {L"а", L"А"},
+    {L"ом", L"ОМ"}, {L"ові", L"ОВІ"}, {L"е", L"Е"},
 };
 
 bool isUpperUkrainian(wchar_t letter) {
@@ -161,7 +219,10 @@ GCaseStatus declineSingleSurname(const std::wstring &name, int32_t sex, int32_t 
         const auto stemEnd = name[name.size() - 2];
         // Sections 68 and 142 define first-declension surname groups.
         // § 68 і § 142 визначають групи прізвищ першої відміни.
-        if (std::wstring_view(L"аА").find(last) != std::wstring_view::npos &&
+        if (std::wstring_view(L"еєиіїуюЕЄИІЇУЮ").find(last) != std::wstring_view::npos) {
+            result = name;
+            return G_CASE_OK;
+        } else if (std::wstring_view(L"аА").find(last) != std::wstring_view::npos &&
                 std::wstring_view(L"бвгґджзклмнпрстфхцчшщБВГҐДЖЗКЛМНПРСТФХЦЧШЩ").find(stemEnd) != std::wstring_view::npos) {
             endings = std::wstring_view(L"жчшщЖЧШЩ").find(stemEnd) != std::wstring_view::npos
                 ? firstMixed : firstHard;
@@ -186,6 +247,13 @@ GCaseStatus declineSingleSurname(const std::wstring &name, int32_t sex, int32_t 
         } else if (sex == G_CASE_SEX_MALE && std::wstring_view(L"жчшщЖЧШЩ").find(last) != std::wstring_view::npos &&
                 std::wstring_view(L"іІ").find(stemEnd) == std::wstring_view::npos) {
             endings = mixedMaleNoun;
+        } else if (sex == G_CASE_SEX_MALE &&
+                std::wstring_view(L"бвдзлмнпрстфБВДЗЛМНПРСТФ").find(last) != std::wstring_view::npos &&
+                std::wstring_view(L"іІ").find(stemEnd) == std::wstring_view::npos &&
+                !endsWith(name, L"ел") && !endsWith(name, L"ор")) {
+            // The hard group is the default for these stems (§ 67, § 142).
+            // Тверда група є типовою для цих основ (§ 67, § 142).
+            endings = hardMaleConsonant;
         }
     }
     if (!endings) {
@@ -225,17 +293,7 @@ GCaseStatus declineSurname(const std::wstring &name, int32_t sex, int32_t gramma
         const auto component = name.substr(start, end == name.npos ? end : end - start);
         if (component.empty()) return G_CASE_UNSUPPORTED_NAME;
         std::wstring declined;
-        constexpr std::wstring_view particles[] = {L"де", L"дель", L"да", L"ді", L"ван", L"фон", L"ла", L"ле"};
-        bool fixedParticle = false;
-        if (end != name.npos && name[end] != L'-') {
-            for (const auto particle : particles) {
-                if (CompareStringOrdinal(component.c_str(), static_cast<int>(component.size()),
-                        particle.data(), static_cast<int>(particle.size()), TRUE) == CSTR_EQUAL) {
-                    fixedParticle = true;
-                    break;
-                }
-            }
-        }
+        const bool fixedParticle = end != name.npos && name[end] != L'-' && isSurnameParticle(component);
         if (fixedParticle || (end != name.npos && name[end] == L'-' && isLegacyFixedBeforeHyphen(component))) {
             declined = component;
         } else {
