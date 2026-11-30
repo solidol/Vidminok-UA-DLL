@@ -197,6 +197,30 @@ GCaseStatus G_CASE_CALL GCaseDeclineOrganizationW(
  */
 GCaseStatus G_CASE_CALL GCaseReloadExceptionsW(const GCaseCodeUnit *absolute_path);
 
+enum {
+    G_CASE_FORM_GIVEN = 1,
+    G_CASE_FORM_SURNAME = 2,
+    G_CASE_FORM_PATRONYMIC = 3,
+    G_CASE_FORM_POSITION = 4,
+    G_CASE_FORM_UNIT = 5,
+    G_CASE_NUMBER_SINGULAR = 1,
+    G_CASE_NUMBER_PLURAL = 2
+};
+
+/*
+ * Return the primary form followed by available alternatives, separated by LF.
+ * Input is singular nominative. For positions and units pass SEX_AUTO.
+ * The same sizing and UTF-16 buffer contract applies as for GCaseDeclineGivenNameW.
+ *
+ * Повертає основну форму та доступні варіанти, розділені символом LF.
+ * Вхід — називний однини. Для посад і підрозділів передавайте SEX_AUTO.
+ * Одиниці розміру й контракт буфера такі самі, як у GCaseDeclineGivenNameW.
+ */
+GCaseStatus G_CASE_CALL GCaseDeclineFormsW(
+    const GCaseCodeUnit *text, int32_t kind, int32_t sex, int32_t grammatical_case,
+    int32_t grammatical_number, GCaseCodeUnit *output, uint32_t capacity_units,
+    uint32_t *required_units);
+
 #ifdef __cplusplus
 }
 #endif

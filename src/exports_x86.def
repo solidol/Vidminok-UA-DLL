@@ -24,3 +24,4 @@ EXPORTS
     GCaseInferPatronymicSexW=_GCaseInferPatronymicSexW@8 @107
     GCaseDeclineOrganizationW=_GCaseDeclineOrganizationW@24 @108
     GCaseReloadExceptionsW=_GCaseReloadExceptionsW@4 @109
+    GCaseDeclineFormsW=_GCaseDeclineFormsW@32 @110

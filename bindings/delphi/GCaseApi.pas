@@ -34,6 +34,13 @@ const
   GCasePartPatronymic = 3;
   GCasePosition = 1;
   GCaseUnit = 2;
+  GCaseFormGiven = 1;
+  GCaseFormSurname = 2;
+  GCaseFormPatronymic = 3;
+  GCaseFormPosition = 4;
+  GCaseFormUnit = 5;
+  GCaseNumberSingular = 1;
+  GCaseNumberPlural = 2;
 
 // Pass nil and zero capacity to query UTF-16 units including the terminator.
 // Передайте nil і нульову місткість, щоб отримати розмір UTF-16 разом із NUL.
@@ -52,6 +59,8 @@ function GCaseInferPatronymicSexW(Name: PWideChar; out Sex: Int32): Int32; stdca
 function GCaseDeclineOrganizationW(Text: PWideChar; Kind, CaseNumber: Int32;
   Output: PWideChar; Capacity: UInt32; out Required: UInt32): Int32; stdcall;
 function GCaseReloadExceptionsW(AbsolutePath: PWideChar): Int32; stdcall;
+function GCaseDeclineFormsW(Text: PWideChar; Kind, Sex, CaseNumber, GrammaticalNumber: Int32;
+  Output: PWideChar; Capacity: UInt32; out Required: UInt32): Int32; stdcall;
 
 implementation
 
@@ -64,5 +73,6 @@ function GCaseGetFullNamePartW; external GCaseDllName name 'GCaseGetFullNamePart
 function GCaseInferPatronymicSexW; external GCaseDllName name 'GCaseInferPatronymicSexW';
 function GCaseDeclineOrganizationW; external GCaseDllName name 'GCaseDeclineOrganizationW';
 function GCaseReloadExceptionsW; external GCaseDllName name 'GCaseReloadExceptionsW';
+function GCaseDeclineFormsW; external GCaseDllName name 'GCaseDeclineFormsW';
 
 end.

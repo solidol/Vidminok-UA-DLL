@@ -133,7 +133,7 @@ const Ending *selectGivenNameEndings(const std::wstring &name, int32_t sex) {
     if (last == L'о' && (previous == L'л' || previous == L'р')) return secondDeclensionHardOEndings;
     // Final consonants after -i- may require lexical vowel alternation (§ 143(3), note 1).
     // Кінцевий приголосний після -і- може потребувати словникового чергування (§ 143, ч. 3, прим. 1).
-    if (previous != L'і' && std::wstring_view(L"вмнрс").find(last) != std::wstring_view::npos) {
+    if (previous != L'і' && std::wstring_view(L"бвдзмнпрстф").find(last) != std::wstring_view::npos) {
         return secondDeclensionHardConsonantEndings;
     }
     return nullptr;
@@ -197,7 +197,20 @@ GCaseStatus declineGivenName(
     return G_CASE_OK;
 }
 
+int32_t patronymicParticleSex(std::wstring_view particle) {
+    if (particle.size() != 4) return G_CASE_SEX_AUTO;
+    if (CompareStringOrdinal(particle.data(), 4, L"огли", 4, TRUE) == CSTR_EQUAL) return G_CASE_SEX_MALE;
+    if (CompareStringOrdinal(particle.data(), 4, L"кизи", 4, TRUE) == CSTR_EQUAL) return G_CASE_SEX_FEMALE;
+    return G_CASE_SEX_AUTO;
+}
+
 int32_t inferPatronymicSex(const std::wstring &name) {
+    const auto separator = name.find_last_of(L"- \t");
+    if (separator != name.npos && separator != 0 && name.find_first_of(L"- \t") == separator &&
+            name.find_first_of(L"\r\n\v\f") == name.npos) {
+        const auto inferred = patronymicParticleSex(std::wstring_view(name).substr(separator + 1));
+        if (inferred != G_CASE_SEX_AUTO) return inferred;
+    }
     if (name.find_first_of(L" \t\r\n\v\f") != name.npos) {
         return G_CASE_SEX_AUTO;
     }
@@ -236,6 +249,19 @@ GCaseStatus declinePatronymic(
     if (sex == G_CASE_SEX_AUTO &&
         findDictionaryForm(DictionaryKind::patronymic, name, inferred, grammaticalCase, result)) {
         return G_CASE_OK;
+    }
+    // § 140(4): the male first component inflects, the female form remains fixed.
+    // § 140, ч. 4: чоловічий перший компонент відмінюється, жіноча форма незмінна.
+    const auto separator = name.find_last_of(L"- \t");
+    if (separator != name.npos &&
+            patronymicParticleSex(std::wstring_view(name).substr(separator + 1)) == inferred) {
+        if (inferred == G_CASE_SEX_FEMALE) {
+            result = name;
+            return G_CASE_OK;
+        }
+        const auto status = declineGivenName(name.substr(0, separator), inferred, grammaticalCase, result);
+        if (status == G_CASE_OK) result += name.substr(separator);
+        return status;
     }
     const auto &ending = male ? malePatronymicEndings[grammaticalCase]
                               : firstDeclensionHardEndings[grammaticalCase];

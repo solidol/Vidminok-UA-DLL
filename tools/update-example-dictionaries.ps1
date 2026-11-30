@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$sources = 'given_names.tsv', 'surnames.tsv' | ForEach-Object {
+$sources = 'given_names.tsv', 'surnames.tsv', 'grammar_forms.tsv' | ForEach-Object {
     Join-Path $root "data/$_"
 }
 

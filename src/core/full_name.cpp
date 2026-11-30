@@ -47,6 +47,12 @@ bool splitFullName(const std::wstring &name, Parts &parts) {
         words.push_back(name.substr(start, end == name.npos ? end : end - start));
         start = end == name.npos ? end : name.find_first_not_of(separators, end);
     }
+    const size_t wordsWithParticle = comma == name.npos ? 4 : 3;
+    if (words.size() >= wordsWithParticle && patronymicParticleSex(words.back()) != G_CASE_SEX_AUTO) {
+        auto particle = std::move(words.back());
+        words.pop_back();
+        words.back() += L" " + particle;
+    }
     if (words.size() < (comma == name.npos ? 2u : 1u)) return false;
     const size_t minimum = comma == name.npos ? 3 : 2;
     const auto sex = words.size() >= minimum ? inferPatronymicSex(words.back()) : G_CASE_SEX_AUTO;

@@ -6,6 +6,7 @@
 
 #include <array>
 #include <filesystem>
+#include <iterator>
 #include <map>
 #include <mutex>
 #include <set>
@@ -110,25 +111,40 @@ bool parseDictionary(std::string_view bytes, Dictionaries &result) {
         if (tab == line.npos) return false;
         auto field = line.substr(0, tab);
         line.remove_prefix(tab + 1);
-        DictionaryKind kind = DictionaryKind::given;
-        if (field == L"surname") kind = DictionaryKind::surname;
-        else if (field == L"patronymic") kind = DictionaryKind::patronymic;
-        else if (field == L"position") kind = DictionaryKind::position;
-        else if (field == L"unit") kind = DictionaryKind::unit;
+        constexpr std::wstring_view labels[] = {
+            L"given", L"surname", L"patronymic", L"position", L"unit",
+            L"plural_given", L"plural_surname", L"plural_patronymic", L"plural_position", L"plural_unit",
+            L"variant_given", L"variant_surname", L"variant_patronymic", L"variant_position", L"variant_unit",
+        };
+        static_assert(std::size(labels) == static_cast<size_t>(DictionaryKind::count));
+        size_t kind = 0;
+        while (kind < std::size(labels) && labels[kind] != field) ++kind;
+        const bool typed = kind != std::size(labels);
+        if (!typed) kind = 0;
+        const bool personal = kind % 5 < 3;
+        const bool separateKey = kind >= static_cast<size_t>(DictionaryKind::pluralGiven);
 
         int32_t sex = G_CASE_SEX_AUTO;
-        if (kind == DictionaryKind::surname || kind == DictionaryKind::patronymic || field == L"given") {
+        if (typed && personal) {
             tab = line.find(L'\t');
             if (tab == line.npos) return false;
             field = line.substr(0, tab);
             line.remove_prefix(tab + 1);
         }
-        if (kind != DictionaryKind::position && kind != DictionaryKind::unit) {
+        if (personal) {
             if (field == L"male") sex = G_CASE_SEX_MALE;
             else if (field == L"female") sex = G_CASE_SEX_FEMALE;
             else return false;
         }
 
+        std::wstring lemma;
+        if (separateKey) {
+            tab = line.find(L'\t');
+            if (tab == line.npos || tab == 0 || line.substr(0, tab).find(L'\r') != line.npos) return false;
+            lemma = line.substr(0, tab);
+            if (personal) normalizeNameApostrophes(lemma);
+            line.remove_prefix(tab + 1);
+        }
         Paradigm forms;
         for (size_t index = 0; index < forms.size(); ++index) {
             const auto separator = line.find(L'\t');
@@ -138,15 +154,15 @@ bool parseDictionary(std::string_view bytes, Dictionaries &result) {
                 return false;
             }
             forms[index] = form;
-            if (kind != DictionaryKind::position && kind != DictionaryKind::unit) {
+            if (personal) {
                 normalizeNameApostrophes(forms[index]);
             }
             if (!last) {
                 line.remove_prefix(separator + 1);
             }
         }
-        Key key{sex, forms.front()};
-        if (!result[static_cast<size_t>(kind)].emplace(std::move(key), std::move(forms)).second) {
+        Key key{sex, separateKey ? std::move(lemma) : forms.front()};
+        if (!result[kind].emplace(std::move(key), std::move(forms)).second) {
             return false;
         }
     }
@@ -273,9 +289,16 @@ GCaseStatus loadDefaults(ExternalDictionary &candidate, std::wstring &path) {
         if (status != G_CASE_OK) return status;
         if (path.empty()) path = source;
     }
-    if (!path.empty()) return G_CASE_OK;
-    path = (directory / L"exceptions.txt").native();
-    return loadFile(path, candidate);
+    if (path.empty()) {
+        auto fallback = (directory / L"exceptions.txt").native();
+        const auto status = loadFile(fallback, candidate);
+        if (status != G_CASE_OK && status != G_CASE_DICTIONARY_NOT_FOUND) return status;
+        if (status == G_CASE_OK) path = std::move(fallback);
+    }
+    const auto grammar = (directory / L"grammar_forms.tsv").native();
+    const auto status = loadFile(grammar, candidate);
+    if (status == G_CASE_OK && path.empty()) path = grammar;
+    return status == G_CASE_DICTIONARY_NOT_FOUND && !path.empty() ? G_CASE_OK : status;
 }
 
 // Serialize first-use loading and reloads, then publish only a validated table.
@@ -377,7 +400,8 @@ bool findDictionaryForm(DictionaryKind kind, const std::wstring &name, int32_t s
         matchNameCase(name, result);
         return true;
     }
-    if (current.external.indeclinable.find(name) != current.external.indeclinable.end()) {
+    if (kind < DictionaryKind::pluralGiven &&
+            current.external.indeclinable.find(name) != current.external.indeclinable.end()) {
         result = name;
         return true;
     }

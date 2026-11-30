@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.27)
-project(GCase VERSION 0.3.6.58 LANGUAGES C CXX)
+project(GCase VERSION 0.3.7.59 LANGUAGES C CXX)
 
 if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_VS_PLATFORM_NAME MATCHES "^(Win32|x64)$")
     message(FATAL_ERROR "Select an MSVC Visual Studio generator with -A Win32 or -A x64")
@@ -94,7 +94,7 @@ add_dependencies(g_case_decline g_case)
 
 # Keep the default dictionary alongside the DLL in local build configurations.
 # Копіюємо типовий словник поруч із DLL у локальних конфігураціях збірки.
-set(G_CASE_EXTERNAL_DICTIONARIES data/given_names.tsv data/surnames.tsv)
+set(G_CASE_EXTERNAL_DICTIONARIES data/given_names.tsv data/surnames.tsv data/grammar_forms.tsv)
 add_custom_target(g_case_runtime_dictionary ALL
     COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:g_case>/data"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different

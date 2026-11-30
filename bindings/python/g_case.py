@@ -10,6 +10,8 @@ SEX_AUTO, SEX_MALE, SEX_FEMALE = range(3)
 NOMINATIVE, GENITIVE, DATIVE, ACCUSATIVE, INSTRUMENTAL, LOCATIVE, VOCATIVE = range(1, 8)
 SURNAME, GIVEN_NAME, PATRONYMIC = range(1, 4)
 POSITION, UNIT = range(1, 3)
+FORM_GIVEN, FORM_SURNAME, FORM_PATRONYMIC, FORM_POSITION, FORM_UNIT = range(1, 6)
+NUMBER_SINGULAR, NUMBER_PLURAL = range(1, 3)
 
 
 def load(dll_path):
@@ -36,6 +38,10 @@ def load(dll_path):
         function = getattr(dll, name)
         function.restype = result
         function.argtypes = arguments
+    forms = getattr(dll, "GCaseDeclineFormsW", None)
+    if forms is not None:
+        forms.restype = i32
+        forms.argtypes = (text, i32, i32, i32, i32, output, u32, required)
     if dll.GCaseGetAbiVersion() != ABI_VERSION:
         raise RuntimeError("Incompatible GCase ABI")
     return dll

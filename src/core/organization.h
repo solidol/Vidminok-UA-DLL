@@ -9,5 +9,7 @@ namespace g_case {
 // Відмінює головне слово й попередні означення, зберігаючи залежні слова.
 GCaseStatus declineOrganization(const std::wstring &text, int32_t kind,
     int32_t grammaticalCase, std::wstring &result);
+GCaseStatus declinePluralOrganization(const std::wstring &text, int32_t kind,
+    int32_t grammaticalCase, std::wstring &result);
 
 }

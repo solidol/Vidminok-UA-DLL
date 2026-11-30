@@ -17,6 +17,8 @@ namespace GCase
         public enum Case : int { Nominative = 1, Genitive, Dative, Accusative, Instrumental, Locative, Vocative }
         public enum Part : int { Surname = 1, GivenName, Patronymic }
         public enum Organization : int { Position = 1, Unit }
+        public enum FormKind : int { Given = 1, Surname, Patronymic, Position, Unit }
+        public enum Number : int { Singular = 1, Plural }
 
         // Output is caller-owned UTF-16 storage. Counts include the final NUL.
         // Вихідний буфер UTF-16 належить клієнту. Розміри враховують кінцевий NUL.
@@ -52,5 +54,9 @@ namespace GCase
 
         [DllImport(Dll, ExactSpelling = true, CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
         public static extern Status GCaseReloadExceptionsW(string absolutePath);
+
+        [DllImport(Dll, ExactSpelling = true, CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+        public static extern Status GCaseDeclineFormsW(string text, FormKind kind, Sex sex, Case grammaticalCase,
+            Number grammaticalNumber, IntPtr output, uint capacity, out uint required);
     }
 }

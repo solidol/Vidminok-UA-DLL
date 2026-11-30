@@ -24,3 +24,4 @@ EXPORTS
     GCaseInferPatronymicSexW
     GCaseDeclineOrganizationW
     GCaseReloadExceptionsW
+    GCaseDeclineFormsW

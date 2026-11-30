@@ -23,7 +23,7 @@ foreach ($architecture in 'x86', 'x64') {
 
     # Verify the deployed dictionary before archiving the runtime.
     # Перевіряємо встановлений словник перед пакуванням бібліотек.
-    foreach ($name in 'given_names.tsv', 'surnames.tsv') {
+    foreach ($name in 'given_names.tsv', 'surnames.tsv', 'grammar_forms.tsv') {
         if ((Get-FileHash (Join-Path $install "bin/data/$name")).Hash -ne
             (Get-FileHash (Join-Path $root "data/$name")).Hash) {
             throw "Dictionary mismatch for $architecture ($name)"

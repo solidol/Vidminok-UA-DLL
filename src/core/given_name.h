@@ -2,6 +2,7 @@
 
 #include <g_case/api.h>
 #include <string>
+#include <string_view>
 
 namespace g_case {
 
@@ -12,5 +13,6 @@ GCaseStatus declineGivenName(
 GCaseStatus declinePatronymic(
     const std::wstring &name, int32_t sex, int32_t grammaticalCase, std::wstring &result);
 int32_t inferPatronymicSex(const std::wstring &name);
+int32_t patronymicParticleSex(std::wstring_view particle);
 
 }

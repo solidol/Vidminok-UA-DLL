@@ -7,7 +7,11 @@ namespace g_case {
 
 // Look up an entire paradigm before applying algorithmic rules.
 // Шукає повну парадигму перед застосуванням алгоритмічних правил.
-enum class DictionaryKind { given, surname, patronymic, position, unit, count };
+enum class DictionaryKind {
+    given, surname, patronymic, position, unit,
+    pluralGiven, pluralSurname, pluralPatronymic, pluralPosition, pluralUnit,
+    variantGiven, variantSurname, variantPatronymic, variantPosition, variantUnit, count
+};
 
 bool findDictionaryForm(DictionaryKind kind, const std::wstring &name, int32_t sex, int32_t grammaticalCase,
     std::wstring &result);
