@@ -52,6 +52,7 @@ struct DictionaryState {
     std::mutex mutex;
     bool initialized = false;
     bool externalLoaded = false;
+    bool explicitSource = false;
     ExternalDictionary external;
     std::wstring path;
 };
@@ -294,6 +295,7 @@ GCaseStatus reloadLocked(DictionaryState &current, const std::wstring *explicitP
         current.external = std::move(candidate);
         current.path.swap(path);
         current.externalLoaded = true;
+        current.explicitSource = explicitPath != nullptr;
     } else if (!explicitPath && status == G_CASE_DICTIONARY_NOT_FOUND && !current.externalLoaded) {
         return G_CASE_OK;
     }
@@ -335,6 +337,30 @@ GCaseStatus reloadDictionary(const std::wstring *absolutePath) {
         current.initialized = true;
     }
     return status;
+}
+
+GCaseStatus reloadCurrentDictionary() {
+    auto &current = state();
+    const std::lock_guard<std::mutex> lock(current.mutex);
+    const auto status = reloadLocked(current, current.explicitSource ? &current.path : nullptr);
+    if (status == G_CASE_OK) current.initialized = true;
+    return status;
+}
+
+int32_t dictionaryPatronymicSex(const std::wstring &name) {
+    auto &current = state();
+    const std::lock_guard<std::mutex> lock(current.mutex);
+    ensureLoaded(current);
+    const auto kind = static_cast<size_t>(DictionaryKind::patronymic);
+    // Legacy indeclinability flags do not supply a sex for a patronymic.
+    // Історичні ознаки невідмінюваності не визначають стать за по батькові.
+    for (const auto *forms : {&std::as_const(current.external.forms)[kind], &builtinDictionary()[kind]}) {
+        const bool male = forms->find({G_CASE_SEX_MALE, name}) != forms->end();
+        const bool female = forms->find({G_CASE_SEX_FEMALE, name}) != forms->end();
+        if (male || female) return male == female ? G_CASE_SEX_AUTO
+            : (male ? G_CASE_SEX_MALE : G_CASE_SEX_FEMALE);
+    }
+    return G_CASE_SEX_AUTO;
 }
 
 bool findDictionaryForm(DictionaryKind kind, const std::wstring &name, int32_t sex, int32_t grammaticalCase,

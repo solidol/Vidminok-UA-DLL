@@ -65,6 +65,13 @@ public static class NativeSmoke {
             const string expected = "\u041e\u043b\u0435\u043d\u0438";
             Require(GCaseGetAbiVersion() == 1 && Genitive(name) == expected, "built-in rule");
             Require(GCaseReloadExceptionsW(null) == 0, "optional default dictionary");
+            CheckFullName("\u0411\u043e\u043d\u0434\u0430\u0440\u0447\u0443\u043a \u041d\u0435\u0442\u0440\u0435\u0431\u0430, \u041e\u043b\u0435\u043d\u0430 \u0406\u043b\u043b\u0456\u043d\u0430", 2, "\u0411\u043e\u043d\u0434\u0430\u0440\u0447\u0443\u043a \u041d\u0435\u0442\u0440\u0435\u0431\u0438 \u041e\u043b\u0435\u043d\u0438 \u0406\u043b\u043b\u0456\u043d\u0438");
+            CheckFullName("\u0434\u0435 \u041b\u0430\u043a\u0440\u0443\u0430, \u041e\u043b\u0435\u043d\u0430 \u0406\u043b\u043b\u0456\u043d\u0430", 2, "\u0434\u0435 \u041b\u0430\u043a\u0440\u0443\u0430 \u041e\u043b\u0435\u043d\u0438 \u0406\u043b\u043b\u0456\u043d\u0438");
+            CheckFullName("\u0411\u0435\u0440\u0435\u0437\u043a\u0430 \u041e\u043b\u0435\u043d\u0430 \u0406\u043b\u043b\u0456\u043d\u0430", 3, "\u0411\u0435\u0440\u0435\u0437\u0446\u0456 \u041e\u043b\u0435\u043d\u0456 \u0406\u043b\u043b\u0456\u043d\u0456");
+            CheckFullName("\u0422\u0438\u0445\u0438\u0439 \u0406\u0432\u0430\u043d \u0406\u0432\u0430\u043d\u043e\u0432\u0438\u0447", 2, "\u0422\u0438\u0445\u043e\u0433\u043e \u0406\u0432\u0430\u043d\u0430 \u0406\u0432\u0430\u043d\u043e\u0432\u0438\u0447\u0430");
+            CheckFullName("\u0413\u0440\u0438\u043d\u0438\u0447 \u0406\u0432\u0430\u043d \u0406\u0432\u0430\u043d\u043e\u0432\u0438\u0447", 5, "\u0413\u0440\u0438\u043d\u0438\u0447\u0435\u043c \u0406\u0432\u0430\u043d\u043e\u043c \u0406\u0432\u0430\u043d\u043e\u0432\u0438\u0447\u0435\u043c");
+            CheckFullName("\u0413\u0430\u0439\u0434\u0430\u0439 \u0406\u0432\u0430\u043d \u0406\u0432\u0430\u043d\u043e\u0432\u0438\u0447", 3, "\u0413\u0430\u0439\u0434\u0430\u0454\u0432\u0456 \u0406\u0432\u0430\u043d\u043e\u0432\u0456 \u0406\u0432\u0430\u043d\u043e\u0432\u0438\u0447\u0443");
+            CheckFullName("\u0413\u0430\u0439\u0434\u0430\u0439 \u0406\u0432\u0430\u043d \u0406\u0432\u0430\u043d\u043e\u0432\u0438\u0447", 7, "\u0413\u0430\u0439\u0434\u0430\u044e \u0406\u0432\u0430\u043d\u0435 \u0406\u0432\u0430\u043d\u043e\u0432\u0438\u0447\u0443");
             string data = Path.Combine(directory, "data");
             if (Directory.Exists(data)) CheckSplit(data);
             string custom = Path.Combine(directory, "custom.txt");
@@ -84,6 +91,16 @@ public static class NativeSmoke {
             return String.Format("{0}-bit ABI, UTF-16, buffer and dictionary checks passed{1}.",
                 IntPtr.Size * 8, IntPtr.Size == 4 ? "; ANSI checks passed" : "");
         } finally { FreeLibrary(module); }
+    }
+
+    private static void CheckFullName(string input, int grammaticalCase, string expected) {
+        IntPtr output = Marshal.AllocHGlobal(1024);
+        try {
+            uint required;
+            int status = GCaseDeclineFullNameW(input, 0, grammaticalCase, output, 512, out required);
+            Require(status == 0 && Marshal.PtrToStringUni(output) == expected,
+                "Full name " + input + ", case " + grammaticalCase + ", status " + status);
+        } finally { Marshal.FreeHGlobal(output); }
     }
 
     private delegate int Decline(string name, int sex, int grammaticalCase, IntPtr output,

@@ -55,5 +55,9 @@ below must be compared with the embedded type library before reuse.
 
 The archived `legacy/delphi/padeg_ua.idl` records method order and DISPIDs.
 The archived `legacy/Readme.txt` identifies the original author and distribution
-terms. The present baseline covers static inspection only. Runtime reference
-outputs and COM activation remain pending.
+terms. The GCase 0.2.5.57 smoke check compared all 16 native export names
+and ordinals with the archived x86 DLL and compared selected nominative
+calls, name parts and sex inference. The GCase forwarder was exercised
+through all 16 exports on x86 and x64, including callbacks, short buffers
+and dictionary reload. This does not establish parity for every input,
+legacy dictionary section or historical COM activation.

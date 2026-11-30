@@ -89,7 +89,7 @@ void report(std::atomic<Callback> &slot, const char *message) {
 // Return a distinct failure for unsupported input even without a callback.
 // Повертаємо окремий код помилки для непідтримуваних даних навіть без callback.
 int32_t run(Operation operation, std::wstring input, int32_t mode, int32_t grammaticalCase,
-    char *output, int32_t *length) {
+    char *output, int32_t *length, size_t insertedSeparator = std::wstring::npos) {
     if (operation != g_case::declineOrganization) g_case::normalizeNameApostrophes(input);
     std::wstring result;
     int32_t status = 0;
@@ -104,6 +104,7 @@ int32_t run(Operation operation, std::wstring input, int32_t mode, int32_t gramm
             result = input;
         }
     }
+    if (status != 0 && insertedSeparator != std::wstring::npos) result.erase(insertedSeparator, 1);
     return writeText(encode(result), output, length) ? status : -3;
 }
 
@@ -129,8 +130,14 @@ GCaseStatus declineGivenFirst(const std::wstring &input, int32_t sex,
 int32_t fullName(const char *surname, const char *given, const char *patronymic, int32_t sex,
     int32_t grammaticalCase, char *output, int32_t *length) {
     return guard([&] {
-        return run(g_case::declineFullName, join(join(decode(surname), decode(given)), decode(patronymic)),
-            sex, grammaticalCase, output, length);
+        auto familyName = decode(surname);
+        size_t separator = std::wstring::npos;
+        if (familyName.find_first_of(L" \t") != familyName.npos) {
+            separator = familyName.size();
+            familyName += L',';
+        }
+        return run(g_case::declineFullName, join(join(familyName, decode(given)), decode(patronymic)),
+            sex, grammaticalCase, output, length, separator);
     });
 }
 
@@ -241,9 +248,7 @@ extern "C" uint8_t G_CASE_CALL GCaseLegacySetDictionary(const char *path) {
 
 extern "C" uint8_t G_CASE_CALL GCaseLegacyUpdateDictionary() {
     return static_cast<uint8_t>(guard([&] {
-        const auto path = g_case::dictionaryPath();
-        if (path.empty()) return 0;
-        const auto status = g_case::reloadDictionary(&path);
+        const auto status = g_case::reloadCurrentDictionary();
         if (status == G_CASE_OK) report(statusCallback, "GCase: exceptions reloaded");
         return status == G_CASE_OK ? 1 : 0;
     }) == 1);

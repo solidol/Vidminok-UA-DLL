@@ -154,13 +154,16 @@ int32_t inferPatronymicSex(const std::wstring &name) {
     if (hasSuffix(name, L"івна", 4) || hasSuffix(name, L"ївна", 4)) {
         return G_CASE_SEX_FEMALE;
     }
-    return G_CASE_SEX_AUTO;
+    // A specific paradigm can establish sex for an irregular patronymic.
+    // Словникова парадигма може визначити стать для нерегулярного по батькові.
+    return dictionaryPatronymicSex(name);
 }
 
 GCaseStatus declinePatronymic(
     const std::wstring &name, int32_t sex, int32_t grammaticalCase, std::wstring &result) {
-    if (sex != G_CASE_SEX_AUTO && grammaticalCase != G_CASE_NOMINATIVE &&
+    if (sex != G_CASE_SEX_AUTO &&
         findDictionaryForm(DictionaryKind::patronymic, name, sex, grammaticalCase, result)) {
+        if (grammaticalCase == G_CASE_NOMINATIVE) result = name;
         return G_CASE_OK;
     }
     // Match only established suffixes. AUTO identifies the paradigm from the input.
