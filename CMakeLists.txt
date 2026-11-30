@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.27)
-project(GCase VERSION 0.2.5.55 LANGUAGES C CXX)
+project(GCase VERSION 0.2.5.56 LANGUAGES C CXX)
 
 if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_VS_PLATFORM_NAME MATCHES "^(Win32|x64)$")
     message(FATAL_ERROR "Select an MSVC Visual Studio generator with -A Win32 or -A x64")
